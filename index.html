@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EnviroQuiz — Environmental Science</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Fraunces:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e2a;
+    --border: #252a38;
+    --accent: #4fffb0;
+    --accent2: #7b61ff;
+    --accent3: #ff6b6b;
+    --text: #e8eaf0;
+    --text2: #8892a4;
+    --correct: #2aff8e;
+    --correct-bg: rgba(42,255,142,0.1);
+    --wrong: #ff4d6d;
+    --wrong-bg: rgba(255,77,109,0.1);
+    --radius: 14px;
+    --shadow: 0 4px 32px rgba(0,0,0,0.4);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content:'';
+    position:fixed;
+    inset:0;
+    background-image:
+      linear-gradient(rgba(79,255,176,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,255,176,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events:none;
+    z-index:0;
+  }
+
+  /* Glow orbs */
+  .orb {
+    position:fixed;
+    border-radius:50%;
+    filter:blur(80px);
+    pointer-events:none;
+    z-index:0;
+    opacity:0.18;
+  }
+  .orb1 { width:500px; height:500px; background:#4fffb0; top:-100px; right:-100px; }
+  .orb2 { width:400px; height:400px; background:#7b61ff; bottom:-100px; left:-100px; }
+
+  /* ─── SCREENS ─── */
+  .screen { position:relative; z-index:1; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 20px; }
+  .screen.hidden { display:none; }
+
+  /* ─── SETUP SCREEN ─── */
+  .logo {
+    font-family:'Syne', sans-serif;
+    font-weight:800;
+    font-size:clamp(2.4rem,6vw,4rem);
+    letter-spacing:-2px;
+    background: linear-gradient(135deg, #4fffb0 0%, #7b61ff 100%);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    background-clip:text;
+    margin-bottom:6px;
+  }
+  .tagline {
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-weight:300;
+    color:var(--text2);
+    font-size:1rem;
+    margin-bottom:48px;
+    letter-spacing:1px;
+  }
+
+  .setup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+    width: 100%;
+    max-width: 520px;
+    box-shadow: var(--shadow);
+  }
+
+  .setup-section { margin-bottom:32px; }
+  .setup-label {
+    font-family:'Syne', sans-serif;
+    font-size:0.7rem;
+    font-weight:700;
+    letter-spacing:3px;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:14px;
+    display:block;
+  }
+
+  /* Type pills */
+  .pill-group { display:flex; gap:10px; flex-wrap:wrap; }
+  .pill {
+    padding:10px 20px;
+    border-radius:50px;
+    border:1.5px solid var(--border);
+    background:transparent;
+    color:var(--text2);
+    font-family:'DM Mono', monospace;
+    font-size:0.82rem;
+    cursor:pointer;
+    transition:all 0.2s;
+    user-select:none;
+  }
+  .pill:hover { border-color:var(--accent); color:var(--accent); }
+  .pill.active { background:var(--accent); color:#000; border-color:var(--accent); font-weight:500; }
+  .pill.active2 { background:var(--accent2); color:#fff; border-color:var(--accent2); font-weight:500; }
+
+  /* Slider */
+  .slider-wrap { display:flex; align-items:center; gap:16px; margin-top:6px; }
+  .q-count-display {
+    font-family:'Syne', sans-serif;
+    font-size:2.4rem;
+    font-weight:800;
+    color:var(--accent);
+    min-width:64px;
+    text-align:center;
+    line-height:1;
+  }
+  .q-count-label { font-size:0.75rem; color:var(--text2); }
+
+  input[type=range] {
+    -webkit-appearance:none;
+    width:100%;
+    height:4px;
+    background: var(--border);
+    border-radius:4px;
+    outline:none;
+    cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none;
+    width:20px; height:20px;
+    border-radius:50%;
+    background:var(--accent);
+    cursor:pointer;
+    box-shadow:0 0 0 4px rgba(79,255,176,0.2);
+    transition:box-shadow 0.2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { box-shadow:0 0 0 7px rgba(79,255,176,0.25); }
+
+  .stat-row {
+    display:flex;
+    gap:8px;
+    margin-top:10px;
+    flex-wrap:wrap;
+  }
+  .stat-chip {
+    background:var(--surface2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:6px 12px;
+    font-size:0.73rem;
+    color:var(--text2);
+  }
+  .stat-chip span { color:var(--accent); font-weight:500; }
+
+  .btn-start {
+    width:100%;
+    padding:16px;
+    background:linear-gradient(135deg, #4fffb0, #7b61ff);
+    color:#000;
+    border:none;
+    border-radius:12px;
+    font-family:'Syne', sans-serif;
+    font-size:1rem;
+    font-weight:800;
+    letter-spacing:1px;
+    cursor:pointer;
+    transition:opacity 0.2s, transform 0.15s;
+    margin-top:8px;
+  }
+  .btn-start:hover { opacity:0.9; transform:translateY(-1px); }
+  .btn-start:active { transform:translateY(0); }
+
+  /* ─── QUIZ SCREEN ─── */
+  #quizScreen {
+    justify-content:flex-start;
+    padding:20px;
+    gap:0;
+  }
+
+  .quiz-header {
+    width:100%;
+    max-width:780px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:20px;
+    padding:0 4px;
+  }
+  .quiz-logo-sm {
+    font-family:'Syne', sans-serif;
+    font-weight:800;
+    font-size:1.1rem;
+    background:linear-gradient(135deg,#4fffb0,#7b61ff);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  .score-live {
+    font-size:0.78rem;
+    color:var(--text2);
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:6px 14px;
+  }
+  .score-live span { color:var(--accent); }
+
+  /* Progress bar */
+  .progress-wrap {
+    width:100%;
+    max-width:780px;
+    margin-bottom:24px;
+  }
+  .progress-info {
+    display:flex;
+    justify-content:space-between;
+    font-size:0.72rem;
+    color:var(--text2);
+    margin-bottom:8px;
+  }
+  .progress-info .q-label { color:var(--text); font-weight:500; }
+  .progress-bar {
+    width:100%;
+    height:4px;
+    background:var(--border);
+    border-radius:4px;
+    overflow:hidden;
+  }
+  .progress-fill {
+    height:100%;
+    background:linear-gradient(90deg,#4fffb0,#7b61ff);
+    border-radius:4px;
+    transition:width 0.4s ease;
+  }
+
+  /* Dot nav */
+  .dot-nav {
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    max-width:780px;
+    width:100%;
+    margin-bottom:24px;
+  }
+  .dot {
+    width:10px; height:10px;
+    border-radius:50%;
+    background:var(--border);
+    cursor:pointer;
+    transition:all 0.2s;
+    border:none;
+  }
+  .dot.current { background:var(--accent); box-shadow:0 0 0 3px rgba(79,255,176,0.3); }
+  .dot.answered { background:var(--accent2); }
+  .dot.correct { background:var(--correct); }
+  .dot.wrong { background:var(--wrong); }
+
+  /* Question card */
+  .q-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:32px;
+    width:100%;
+    max-width:780px;
+    box-shadow:var(--shadow);
+    margin-bottom:20px;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn {
+    from { opacity:0; transform:translateY(12px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  .q-meta {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:18px;
+  }
+  .q-num {
+    font-family:'Syne', sans-serif;
+    font-size:0.7rem;
+    font-weight:700;
+    color:var(--accent);
+    letter-spacing:2px;
+    text-transform:uppercase;
+  }
+  .q-type-badge {
+    font-size:0.65rem;
+    padding:3px 10px;
+    border-radius:20px;
+    font-weight:500;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+  .badge-mcq { background:rgba(123,97,255,0.15); color:var(--accent2); border:1px solid rgba(123,97,255,0.3); }
+  .badge-msq { background:rgba(79,255,176,0.1); color:var(--accent); border:1px solid rgba(79,255,176,0.25); }
+  .badge-tf { background:rgba(255,107,107,0.1); color:var(--accent3); border:1px solid rgba(255,107,107,0.25); }
+
+  .q-text {
+    font-family:'Fraunces', serif;
+    font-weight:300;
+    font-size:clamp(1rem, 2.5vw, 1.18rem);
+    line-height:1.65;
+    color:var(--text);
+    margin-bottom:26px;
+  }
+
+  .msq-hint {
+    font-size:0.72rem;
+    color:var(--accent);
+    background:rgba(79,255,176,0.08);
+    border:1px solid rgba(79,255,176,0.2);
+    border-radius:8px;
+    padding:8px 14px;
+    margin-bottom:18px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  /* Options */
+  .options { display:flex; flex-direction:column; gap:10px; }
+  .option-btn {
+    display:flex;
+    align-items:flex-start;
+    gap:14px;
+    padding:14px 18px;
+    background:var(--surface2);
+    border:1.5px solid var(--border);
+    border-radius:12px;
+    cursor:pointer;
+    transition:all 0.2s;
+    text-align:left;
+    color:var(--text);
+    font-family:'DM Mono', monospace;
+    font-size:0.88rem;
+    line-height:1.5;
+    width:100%;
+    position:relative;
+    overflow:hidden;
+  }
+  .option-btn::before {
+    content:'';
+    position:absolute;
+    inset:0;
+    background:linear-gradient(135deg,rgba(79,255,176,0.06),transparent);
+    opacity:0;
+    transition:opacity 0.2s;
+  }
+  .option-btn:hover:not(.locked)::before { opacity:1; }
+  .option-btn:hover:not(.locked) { border-color:rgba(79,255,176,0.4); }
+  .option-btn.selected:not(.correct):not(.wrong) {
+    border-color:var(--accent2);
+    background:rgba(123,97,255,0.12);
+  }
+  .option-btn.correct {
+    border-color:var(--correct);
+    background:var(--correct-bg);
+    animation: pulseCorrect 0.4s ease;
+  }
+  .option-btn.wrong {
+    border-color:var(--wrong);
+    background:var(--wrong-bg);
+    animation: pulseWrong 0.3s ease;
+  }
+  .option-btn.locked { cursor:default; }
+
+  @keyframes pulseCorrect {
+    0%  { transform:scale(1); }
+    40% { transform:scale(1.015); }
+    100%{ transform:scale(1); }
+  }
+  @keyframes pulseWrong {
+    0%  { transform:translateX(0); }
+    25% { transform:translateX(-4px); }
+    75% { transform:translateX(4px); }
+    100%{ transform:translateX(0); }
+  }
+
+  .opt-letter {
+    min-width:26px; height:26px;
+    border-radius:6px;
+    background:var(--border);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Syne', sans-serif;
+    font-weight:700;
+    font-size:0.75rem;
+    color:var(--text2);
+    transition:all 0.2s;
+    flex-shrink:0;
+    margin-top:1px;
+  }
+  .option-btn.selected:not(.correct):not(.wrong) .opt-letter {
+    background:var(--accent2); color:#fff;
+  }
+  .option-btn.correct .opt-letter { background:var(--correct); color:#000; }
+  .option-btn.wrong .opt-letter { background:var(--wrong); color:#fff; }
+
+  .opt-icon {
+    margin-left:auto;
+    flex-shrink:0;
+    font-size:1rem;
+    align-self:center;
+    opacity:0;
+    transition:opacity 0.2s;
+  }
+  .option-btn.correct .opt-icon { opacity:1; }
+  .option-btn.wrong .opt-icon { opacity:1; }
+
+  /* Nav buttons */
+  .nav-bar {
+    display:flex;
+    gap:10px;
+    max-width:780px;
+    width:100%;
+    flex-wrap:wrap;
+  }
+  .nav-btn {
+    padding:12px 24px;
+    border-radius:10px;
+    border:1.5px solid var(--border);
+    background:var(--surface);
+    color:var(--text);
+    font-family:'Syne', sans-serif;
+    font-size:0.82rem;
+    font-weight:700;
+    letter-spacing:1px;
+    cursor:pointer;
+    transition:all 0.2s;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .nav-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .nav-btn:disabled { opacity:0.3; cursor:not-allowed; }
+  .nav-btn.primary {
+    background:var(--accent2);
+    border-color:var(--accent2);
+    color:#fff;
+  }
+  .nav-btn.primary:hover { opacity:0.85; }
+  .nav-btn.danger {
+    background:var(--wrong);
+    border-color:var(--wrong);
+    color:#fff;
+    margin-left:auto;
+  }
+  .nav-btn.danger:hover { opacity:0.85; }
+  .nav-btn.msq-confirm {
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#000;
+  }
+
+  /* ─── RESULTS SCREEN ─── */
+  #resultsScreen {
+    justify-content:flex-start;
+    padding:40px 20px;
+    gap:0;
+  }
+  .results-header {
+    text-align:center;
+    margin-bottom:40px;
+    max-width:780px;
+    width:100%;
+  }
+  .results-title {
+    font-family:'Syne', sans-serif;
+    font-weight:800;
+    font-size:clamp(1.8rem,5vw,3rem);
+    letter-spacing:-1px;
+    margin-bottom:10px;
+  }
+  .grade-badge {
+    display:inline-block;
+    font-family:'Fraunces', serif;
+    font-size:clamp(3rem,10vw,6rem);
+    font-weight:600;
+    line-height:1;
+    margin-bottom:16px;
+  }
+
+  .score-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
+    gap:14px;
+    max-width:780px;
+    width:100%;
+    margin-bottom:32px;
+  }
+  .score-tile {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px;
+    text-align:center;
+  }
+  .score-tile .val {
+    font-family:'Syne', sans-serif;
+    font-weight:800;
+    font-size:2.2rem;
+    line-height:1;
+    margin-bottom:6px;
+  }
+  .score-tile .lbl {
+    font-size:0.72rem;
+    color:var(--text2);
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+  .tile-correct .val { color:var(--correct); }
+  .tile-wrong .val { color:var(--wrong); }
+  .tile-skip .val { color:var(--text2); }
+  .tile-pct .val { color:var(--accent2); }
+
+  /* Review */
+  .review-title {
+    font-family:'Syne', sans-serif;
+    font-weight:700;
+    font-size:1.1rem;
+    color:var(--accent3);
+    letter-spacing:2px;
+    text-transform:uppercase;
+    margin-bottom:20px;
+    max-width:780px;
+    width:100%;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .review-title::after {
+    content:'';
+    flex:1;
+    height:1px;
+    background:var(--border);
+  }
+
+  .review-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:26px;
+    max-width:780px;
+    width:100%;
+    margin-bottom:16px;
+    border-left:3px solid var(--wrong);
+  }
+  .review-card.correct-card { border-left-color:var(--correct); }
+  .review-meta {
+    font-size:0.7rem;
+    color:var(--text2);
+    letter-spacing:2px;
+    text-transform:uppercase;
+    margin-bottom:12px;
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  .review-q {
+    font-family:'Fraunces', serif;
+    font-weight:300;
+    font-size:0.95rem;
+    line-height:1.6;
+    margin-bottom:16px;
+    color:var(--text);
+  }
+  .review-answers { display:flex; flex-direction:column; gap:8px; }
+  .review-ans {
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    font-size:0.82rem;
+    line-height:1.5;
+    padding:10px 14px;
+    border-radius:8px;
+  }
+  .review-ans.your-ans {
+    background:var(--wrong-bg);
+    border:1px solid rgba(255,77,109,0.3);
+    color:var(--wrong);
+  }
+  .review-ans.correct-ans {
+    background:var(--correct-bg);
+    border:1px solid rgba(42,255,142,0.3);
+    color:var(--correct);
+  }
+  .review-ans.your-correct {
+    background:var(--correct-bg);
+    border:1px solid rgba(42,255,142,0.3);
+    color:var(--correct);
+  }
+  .ans-label {
+    font-size:0.65rem;
+    font-weight:700;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    opacity:0.7;
+    white-space:nowrap;
+    padding-top:2px;
+  }
+
+  .all-correct-msg {
+    text-align:center;
+    padding:40px;
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-size:1.2rem;
+    color:var(--correct);
+    max-width:780px;
+    width:100%;
+  }
+
+  .btn-restart {
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    padding:14px 32px;
+    background:linear-gradient(135deg,#4fffb0,#7b61ff);
+    color:#000;
+    border:none;
+    border-radius:12px;
+    font-family:'Syne', sans-serif;
+    font-size:0.9rem;
+    font-weight:800;
+    letter-spacing:1px;
+    cursor:pointer;
+    margin-top:12px;
+    transition:opacity 0.2s, transform 0.15s;
+    margin-bottom:40px;
+  }
+  .btn-restart:hover { opacity:0.9; transform:translateY(-1px); }
+
+  /* Tooltip */
+  .tooltip { position:relative; display:inline-block; }
+  .tooltip .tip {
+    visibility:hidden;
+    background:var(--surface2);
+    border:1px solid var(--border);
+    color:var(--text);
+    font-size:0.72rem;
+    border-radius:8px;
+    padding:6px 12px;
+    position:absolute;
+    z-index:10;
+    bottom:110%;
+    left:50%;
+    transform:translateX(-50%);
+    white-space:nowrap;
+    pointer-events:none;
+  }
+  .tooltip:hover .tip { visibility:visible; }
+
+  /* Timer */
+  .timer-wrap {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:0.8rem;
+    color:var(--text2);
+  }
+  .timer-wrap.warn { color:var(--wrong); }
+  .timer-dot {
+    width:8px; height:8px;
+    border-radius:50%;
+    background:var(--accent);
+    animation:blink 1s infinite;
+  }
+  .timer-wrap.warn .timer-dot { background:var(--wrong); }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* Correct answer reveal bar */
+  .reveal-bar {
+    display:none;
+    margin-top:16px;
+    padding:12px 16px;
+    background:rgba(79,255,176,0.06);
+    border:1px solid rgba(79,255,176,0.2);
+    border-radius:10px;
+    font-size:0.82rem;
+    color:var(--correct);
+    gap:8px;
+    align-items:flex-start;
+  }
+  .reveal-bar.show { display:flex; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width:5px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+  @media(max-width:600px) {
+    .q-card { padding:20px; }
+    .setup-card { padding:24px; }
+    .nav-btn { padding:10px 16px; font-size:0.75rem; }
+    .score-grid { grid-template-columns:1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- ─── SETUP SCREEN ─── -->
+<div class="screen" id="setupScreen">
+  <div class="logo">EnviroQuiz</div>
+  <div class="tagline">Environmental Science · NPTEL Style</div>
+
+  <div class="setup-card">
+
+    <div class="setup-section">
+      <span class="setup-label">Question Type</span>
+      <div class="pill-group" id="typeGroup">
+        <button class="pill active" data-type="mcq">Single Choice (MCQ)</button>
+        <button class="pill" data-type="msq">Multiple Choice (MSQ)</button>
+        <button class="pill" data-type="both">Both Types</button>
+      </div>
+    </div>
+
+    <div class="setup-section">
+      <span class="setup-label">Number of Questions</span>
+      <div class="slider-wrap">
+        <div>
+          <div class="q-count-display" id="qCountDisplay">10</div>
+          <div class="q-count-label">questions</div>
+        </div>
+        <input type="range" id="qSlider" min="1" max="10" value="10" step="1">
+      </div>
+      <div class="stat-row" id="statRow">
+        <div class="stat-chip">Available: <span id="availCount">—</span></div>
+        <div class="stat-chip">MCQ: <span id="mcqCount">—</span></div>
+        <div class="stat-chip">MSQ: <span id="msqCount">—</span></div>
+      </div>
+    </div>
+
+    <button class="btn-start" id="btnStart">Begin Quiz →</button>
+  </div>
+</div>
+
+<!-- ─── QUIZ SCREEN ─── -->
+<div class="screen hidden" id="quizScreen">
+  <div class="quiz-header">
+    <div class="quiz-logo-sm">EnviroQuiz</div>
+    <div class="timer-wrap" id="timerWrap">
+      <div class="timer-dot"></div>
+      <span id="timerDisplay">00:00</span>
+    </div>
+    <div class="score-live">Score: <span id="liveScore">0</span> / <span id="liveTot">0</span></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span class="q-label" id="qLabel">Question 1</span>
+      <span id="qFrac">1 / 10</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:10%"></div></div>
+  </div>
+
+  <div class="dot-nav" id="dotNav"></div>
+
+  <div class="q-card" id="qCard">
+    <div class="q-meta">
+      <span class="q-num" id="qNum">Q01</span>
+      <span class="q-type-badge" id="qTypeBadge"></span>
+    </div>
+    <div class="q-text" id="qText"></div>
+    <div class="msq-hint hidden" id="msqHint">
+      <span>ℹ</span> Select all correct answers, then click Confirm.
+    </div>
+    <div class="options" id="optionsWrap"></div>
+    <div class="reveal-bar" id="revealBar">
+      <span>✓</span>
+      <span id="revealText"></span>
+    </div>
+  </div>
+
+  <div class="nav-bar" id="navBar">
+    <button class="nav-btn" id="btnPrev">← Prev</button>
+    <button class="nav-btn primary" id="btnNext">Next →</button>
+    <button class="nav-btn msq-confirm hidden" id="btnConfirm">✓ Confirm</button>
+    <button class="nav-btn danger" id="btnSubmit">Submit Quiz</button>
+  </div>
+</div>
+
+<!-- ─── RESULTS SCREEN ─── -->
+<div class="screen hidden" id="resultsScreen">
+  <div class="results-header">
+    <div class="results-title" id="resultsTitle">Quiz Complete</div>
+    <div class="grade-badge" id="gradeBadge">—</div>
+    <p id="gradeMsg" style="color:var(--text2);font-size:0.9rem;"></p>
+  </div>
+
+  <div class="score-grid">
+    <div class="score-tile tile-correct">
+      <div class="val" id="rCorrect">0</div>
+      <div class="lbl">Correct</div>
+    </div>
+    <div class="score-tile tile-wrong">
+      <div class="val" id="rWrong">0</div>
+      <div class="lbl">Wrong</div>
+    </div>
+    <div class="score-tile tile-skip">
+      <div class="val" id="rSkip">0</div>
+      <div class="lbl">Skipped</div>
+    </div>
+    <div class="score-tile tile-pct">
+      <div class="val" id="rPct">0%</div>
+      <div class="lbl">Accuracy</div>
+    </div>
+    <div class="score-tile" style="border-color:var(--border)">
+      <div class="val" id="rTime" style="color:var(--text2);">—</div>
+      <div class="lbl">Time Taken</div>
+    </div>
+  </div>
+
+  <div class="review-title" id="reviewTitle">Wrong / Skipped Answers</div>
+  <div id="reviewList"></div>
+  <div class="all-correct-msg hidden" id="allCorrectMsg">🌿 Perfect score! Every answer was correct.</div>
+
+  <button class="btn-restart" id="btnRestart">↺ New Quiz</button>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   QUESTION BANK
+   type: "mcq" = single correct | "msq" = multiple correct
+═══════════════════════════════════════════════════════ */
+const QUESTION_BANK = [
+  // ── WEEK 1 ──
+  {id:1,type:"mcq",text:"Poor air quality in urban regions is primarily attributed to",opts:["Natural dust storms only","Oceanic circulation","Industries and vehicular emissions","Agricultural irrigation"],correct:[2]},
+  {id:2,type:"mcq",text:"Which of the following is an anthropogenic source of air pollution?",opts:["Volcanic eruptions","Forest fires","Biomass and waste burning","Sea spray"],correct:[2]},
+  {id:3,type:"mcq",text:"The Urban Heat Island Effect refers to",opts:["Increase in global average air temperature","Higher temperatures in urban areas compared to surrounding rural areas","Heat trapped by greenhouse gases","Seasonal temperature variation in a given area"],correct:[1]},
+  {id:4,type:"mcq",text:"Which of the following causes soil erosion?",opts:["Industrial emissions","Deforestation and overgrazing","Wastewater discharge","Climate variability alone"],correct:[1]},
+  {id:5,type:"mcq",text:"The organization responsible for publishing the Red List of Threatened Species is",opts:["WHO","UNEP","CPCB","IUCN"],correct:[3]},
+  {id:6,type:"mcq",text:"The concept 'The Tragedy of the Commons' emphasizes",opts:["Benefits of shared ownership","Efficient use of common resources","Overexploitation of common resources due to individual self-interest","Government-led environmental protection"],correct:[2]},
+  {id:7,type:"mcq",text:"Which of the following method is used when the population is growing at a constant rate each year?",opts:["Geometric Method","Arithmetic method","Logistic method","Linear growth method"],correct:[0]},
+  {id:8,type:"mcq",text:"Geometric population growth differs from exponential growth because it is:",opts:["Continuous","Linear","Independent of growth rate","Discrete in nature"],correct:[3]},
+  {id:9,type:"mcq",text:"A coefficient of determination (R²) value greater than 0.95 indicates:",opts:["No correlation","Very good fit of the model","Weak correlation","Overfitting"],correct:[1]},
+  {id:10,type:"mcq",text:"The term 'Agropolis' refers to a city that:",opts:["Is driven mainly by fossil fuels","Imports most of its food and energy","Maintains ecological and economic symbiosis with its surroundings","Focuses only on industrial growth"],correct:[2]},
+  {id:11,type:"mcq",text:"Petropolis is characterized by:",opts:["Circular resource flows","Renewable energy dominance","Centralized economy and export of waste","Localized production systems"],correct:[2]},
+  {id:12,type:"mcq",text:"'Take–Make–Dispose' best describes which economic model?",opts:["Circular economy","Linear economy","Regenerative economy","Sustainable economy"],correct:[1]},
+  {id:13,type:"mcq",text:"Green or sustainable design primarily aims to:",opts:["Increase production speed","Minimize environmental impacts across the product life cycle","Reduce product costs only","Promote disposable products"],correct:[1]},
+  {id:14,type:"mcq",text:"What does Earth Overshoot Day represent?",opts:["The day when renewable energy usage peaks","The day global population reaches 8 billion","The day carbon emissions are at their lowest","The day humanity's demand exceeds Earth's biocapacity for the year"],correct:[3]},
+  {id:15,type:"mcq",text:"What unit is used to measure ecological footprint?",opts:["Global hectares","Tons per year","Kilowatt-hours","Dollars per capita"],correct:[0]},
+  {id:16,type:"mcq",text:"Which of the following is NOT a component of the capital stock model of sustainable development?",opts:["Environmental capital","Economic capital","Social capital","Political capital"],correct:[3]},
+  {id:17,type:"mcq",text:"How can a country have an ecological footprint larger than its biocapacity?",opts:["By exporting more biocapacity than it imports","By using only its own renewable resources","By net-importing biocapacity from elsewhere","By reducing carbon emissions"],correct:[2]},
+  {id:18,type:"mcq",text:"What does EQF stand for in ecological footprint calculations?",opts:["Environmental Quality Factor","Equivalence Factor","Ecological Quantity Factor","Energy Quotient Factor"],correct:[1]},
+  {id:19,type:"mcq",text:"The Urban Heat Island (UHI) effect primarily occurs due to:",opts:["Increased groundwater extraction","Replacement of vegetation with paved surfaces","Emission of greenhouse gases only","High wind speeds in urban areas"],correct:[1]},
+  {id:20,type:"mcq",text:"If assimilative capacity is exceeded, the condition is:",opts:["Pollution only","Contamination only","Both pollution and contamination","Neither"],correct:[1]},
+  {id:21,type:"mcq",text:"COVID AQI improvement showed:",opts:["Seasonal variations","Change in fuel quality","Increase in vegetation","Reduction in vehicular and industrial emissions"],correct:[3]},
+
+  // ── QUIZ 2 ──
+  {id:22,type:"mcq",text:"__________, formally known as the report of the Brundtland Commission on Global Environment and Development and published in __________, first introduced the concept and terminology of 'sustainable development.'",opts:["Our Common Future, 1983","Silent Spring, 1987","Our Common Future, 1987","Silent Spring, 1983"],correct:[2]},
+  {id:23,type:"mcq",text:"The Millennium Development Goals (MDGs) and the Sustainable Development Goals (SDGs) had distinct periods of implementation. Identify the correct operational years for both initiatives.",opts:["MDGs: 1990–2005; SDGs: 2005–2020","MDGs: 2000–2015; SDGs: 2015–2030","MDGs: 1995–2015; SDGs: 2015–2030","MDGs: 2005–2020; SDGs: 2020–2035"],correct:[1]},
+  {id:24,type:"mcq",text:"Which SDG focuses on the conservation and sustainable use of life below water?",opts:["SDG #3","SDG #7","SDG #11","SDG #14"],correct:[3]},
+  {id:25,type:"mcq",text:"Which 'P' in the 5 P's framework encompasses SDGs #6, #12, #13, #14, and #15?",opts:["People","Planet","Peace","Prosperity"],correct:[1]},
+  {id:26,type:"mcq",text:"Which of the following is not among the 'Six SDG Transformations' identified by the United Nations Sustainable Development Solutions Network?",opts:["Sustainable cities and communities","Health, well-being, and demography","Peace, justice, and strong institutions","Energy decarbonisation and sustainable industry"],correct:[2]},
+  {id:27,type:"mcq",text:"Which of the following does NOT contribute to the urban heat island effect?",opts:["Waste heat from automobiles and air conditioners","Impervious surfaces such as roads and sidewalks","Buildings with reflective roofs","Reduction in local green space"],correct:[2]},
+  {id:28,type:"mcq",text:"What does a relatively higher SDG index score primarily indicate about a country's progress toward achieving the SDGs?",opts:["It reflects higher national investment levels, regardless of outcomes across different SDGs.","It is, on average, closer to the SDG targets across multiple goals, though gaps may remain.","It has achieved all SDG targets, and no further action is needed.","It emits less than 1 metric ton of CO₂ per capita."],correct:[1]},
+  {id:29,type:"mcq",text:"Which environmental impact is most closely linked to sprawling development patterns?",opts:["Higher per-capita land consumption that leads to loss of agricultural land and natural habitats.","Improved urban biodiversity due to compact, high-density development.","Reduced infrastructure requirements per person as services are concentrated in smaller areas.","Decreased vehicle miles travelled because homes, jobs, and services are located close together."],correct:[0]},
+  {id:30,type:"mcq",text:"Which building feature most directly enhances indoor environmental quality (IEQ) in green buildings?",opts:["Polished stone finishes primarily for aesthetic appeal","Low-emitting materials combined with demand-controlled ventilation","A high window-to-wall ratio without appropriate shading","Oversized mechanical systems designed for redundancy"],correct:[1]},
+  {id:31,type:"mcq",text:"Which of the following best represents the primary objective of Smart City initiatives?",opts:["Achieve full automation of all urban services using artificial intelligence.","Replace traditional infrastructure with futuristic designs and architecture.","Minimize government intervention by promoting privately managed urban systems.","Enhance urban sustainability, efficiency, and quality of life through integrated digital technologies and data-driven governance."],correct:[3]},
+
+  // ── QUIZ 3 ──
+  {id:32,type:"mcq",text:"Which of the following is NOT typically classified as an air pollutant?",opts:["Volatile organic compounds","Carbon dioxide","Tropospheric ozone","Carbon monoxide"],correct:[1]},
+  {id:33,type:"mcq",text:"Which of the following statements most accurately defines a bioaerosol?",opts:["A gaseous pollutant emitted from biological processes.","Airborne particulate matter primarily derived from natural sources, such as soil minerals and sea salt.","Airborne particles of biological origin, including living or dead microorganisms, their fragments, spores, or associated toxins.","Any aerosol particle with a diameter smaller than 1 μm, independent of its chemical or biological composition."],correct:[2]},
+  {id:34,type:"mcq",text:"PM₂.₅ refers to particles with an aerodynamic diameter",opts:["less than 2.5 μm","greater than 2.5 μm","between 2.5 and 10 μm","equal to 2.5 μm"],correct:[0]},
+  {id:35,type:"mcq",text:"Which material is most widely used as a sorbent in conventional wet flue gas sulfur dioxide control systems?",opts:["Calcium-based alkaline materials that react with SO₂ to form stable sulfates","Transition-metal oxide materials that facilitate catalytic oxidation of sulfur species","Iron-based redox-active materials that generate reactive radicals for sulfur removal","High-temperature oxide materials selected for their resistance to corrosion and thermal degradation"],correct:[0]},
+  {id:36,type:"mcq",text:"Which of the following statements about the moist adiabatic lapse rate (MALR) is correct?",opts:["It is always larger than the dry adiabatic lapse rate.","It is equal to the environmental lapse rate.","It is typically smaller than the dry adiabatic lapse rate.","It has a constant value of 9.8°C/km."],correct:[2]},
+  {id:37,type:"mcq",text:"Which of the following is a secondary air pollutant commonly associated with photochemical smog formation?",opts:["Nitric oxide (NO)","Nitrous oxide (N₂O)","Peroxyacetyl nitrates (PANs)","Volatile organic compounds (VOCs)"],correct:[2]},
+  {id:38,type:"mcq",text:"In the chlorine-catalysed ozone destruction cycle, what is the primary role of atomic chlorine (Cl)?",opts:["It is permanently consumed through the formation of ClO₂.","It acts as a catalyst and is regenerated at the end of the reaction cycle.","It directly converts ozone (O₃) into molecular oxygen (O₂) in a single step.","It binds irreversibly to nitrogen oxides, terminating the reaction cycle."],correct:[1]},
+  {id:39,type:"mcq",text:"Assertion (A): Stratospheric ozone is 'good ozone,' whereas tropospheric ozone is 'bad ozone.' Reason (R): Ozone in the stratosphere protects life by absorbing UV radiation, while tropospheric ozone is an air pollutant that adversely affects human health and vegetation.",opts:["Both A and R are true, and R is the correct explanation of A.","Both A and R are true, but R is not the correct explanation of A.","A is true, but R is false.","A is false, but R is true."],correct:[0]},
+  {id:40,type:"mcq",text:"A strong and persistent surface temperature inversion generally indicates that the lower atmosphere is",opts:["highly unstable","neutral","very stable","conducive to deep convection and thunderstorm development"],correct:[2]},
+  {id:41,type:"mcq",text:"The sub-index values of CO, SO₂, and PM₂.₅ are 50, 70, and 80, respectively. According to the National Air Quality Index (NAQI), the overall NAQI is",opts:["80","200","67","70"],correct:[0]},
+
+  // ── QUIZ 3 MSQ ──
+  {id:42,type:"msq",text:"Which of the following statements about air pollutants are correct?",opts:["Primary pollutants are released directly into the atmosphere from their emission sources.","Secondary pollutants are formed in the atmosphere through chemical reactions involving primary pollutants.","Nitrogen oxides and volatile organic compounds are formed exclusively through atmospheric chemical reactions and are not emitted directly from sources.","Ground-level ozone is a classic example of secondary pollutants."],correct:[0,1,3]},
+  {id:43,type:"msq",text:"Strategies to improve indoor air quality include:",opts:["Increasing natural ventilation","Using portable air purifiers","Installing a dehumidifier in the bathroom","Restricting cigarette smoking"],correct:[0,1,2,3]},
+  {id:44,type:"msq",text:"Which air pollutants are known to cause respiratory problems?",opts:["Particulate matter (PM₂.₅, PM₁₀)","Sulfur dioxide (SO₂)","Ozone (O₃)","Methane (CH₄)"],correct:[0,1,2]},
+  {id:45,type:"msq",text:"Which of the following statements correctly describes transboundary haze?",opts:["Haze caused by air pollutants that travel across national or regional borders.","Typically associated with large-scale biomass burning, industrial emissions, or dust carried by winds.","Often characterised by reduced visibility and elevated particulate matter levels in downwind regions.","Mostly limited to short-range transport and does not affect neighbouring countries."],correct:[0,1,2]},
+  {id:46,type:"msq",text:"Two neighbouring regions receive the same long-term acid deposition. Region A has thin, base-poor soils over granitic bedrock, while Region B has deep, carbonate-rich soils. Which of the following outcomes are most likely?",opts:["Region A will experience faster soil acidification than Region B.","Region B will neutralise a greater proportion of incoming acidity.","Both regions will exhibit the same change in soil pH.","Region A is more susceptible to nutrient leaching."],correct:[0,1,3]},
+
+  // ── QUIZ 4 MCQ ──
+  {id:47,type:"mcq",text:"Albedo, in the context of Earth's energy balance, refers to",opts:["the fraction of incoming solar radiation that is reflected back into space","greenhouse gas emissions from anthropogenic activities","a measure of Earth's internal heat","the rate at which plants take up CO₂"],correct:[0]},
+  {id:48,type:"mcq",text:"Global warming refers to the increase in the global average surface temperature, measured over a period of at least",opts:["50 years","30 years","40 years","25 years"],correct:[1]},
+  {id:49,type:"mcq",text:"Which set of observations is commonly used together as multiple lines of evidence for global warming?",opts:["Global surface temperature, sea-level rise, and shrinking polar ice cover","Short-term local weather events, such as single storm or drought","Geophysical phenomena like plate tectonics and earthquake frequency","Astronomical variations, such as changes in the length of the day or lunar phases"],correct:[0]},
+  {id:50,type:"mcq",text:"Which of the following combinations includes one positive and one negative climate forcing agent?",opts:["Carbon dioxide and methane","Carbon aerosol and sulfate aerosol","Nitrous oxide and sulfate aerosol","Carbon dioxide and sulfate aerosol"],correct:[3]},
+  {id:51,type:"mcq",text:"A WWTP emits approximately 10 kg of CH₄ and 2 kg of N₂O per day. Given GWP₁₀₀ of 30 for CH₄ and 237 for N₂O, what is the total annual CO₂eq emission?",opts:["282.51 tons CO₂eq","382.51 tons CO₂eq","182.51 tons CO₂eq","482.51 tons CO₂eq"],correct:[0]},
+  {id:52,type:"mcq",text:"Which of the following CO₂ capture methods can be easily retrofitted to existing fossil-fired power plants?",opts:["Pre-combustion","Post-combustion","Oxyfuel combustion","Chemical looping"],correct:[1]},
+  {id:53,type:"mcq",text:"Global warming contributes to a rise in global mean sea level through all of the following processes EXCEPT",opts:["thermal expansion of seawater","loss of continental ice mass","absorption of excess CO₂ from the atmosphere","changes in land water storage"],correct:[2]},
+  {id:54,type:"mcq",text:"Which of the following is a solar radiation management tactic to counteract climate change?",opts:["Large-scale afforestation","Bioenergy with carbon capture and storage","Increasing surface albedo through reflective urban materials","Direct air capture of CO₂"],correct:[2]},
+  {id:55,type:"mcq",text:"Assertion (A): Carbon credit trading always leads to a net global reduction in GHG emissions. Reason (R): Carbon credit trading allows emissions in one region to be offset by reductions achieved elsewhere.",opts:["Both A and R are true, and R is the correct explanation of A","Both A and R are true, but R is not the correct explanation of A","A is true, but R is false","A is false, but R is true"],correct:[3]},
+
+  // ── QUIZ 4 MSQ ──
+  {id:56,type:"msq",text:"Which of the following are effects of ocean acidification on marine organisms?",opts:["Slower formation of calcium carbonate shells and skeletons","Dissolution of existing shells and skeletons","Conversion of carbonate into metallic calcium","Easier use of bicarbonate ions for calcification"],correct:[0,1]},
+  {id:57,type:"msq",text:"Which of the following statements about permafrost–climate interactions are correct?",opts:["Rising temperatures can turn permafrost from a long-term carbon sink into a net carbon source","Methane released from thawing permafrost is less significant than CO₂ because it has a shorter atmospheric lifetime","Thawing permafrost can stimulate microbial activity, accelerating decomposition of previously frozen organic matter","Permafrost thaw always causes net cooling due to increased surface reflectivity from meltwater"],correct:[0,2]},
+  {id:58,type:"msq",text:"Which aspects of food security are affected by climate change through its impact on agriculture?",opts:["Food availability","Food access","Food utilisation","Food stability"],correct:[0,1,2,3]},
+  {id:59,type:"msq",text:"Which subsurface characteristics are essential for safe, long-term CO₂ storage in a geological formation?",opts:["Deep, porous, and permeable reservoir rock capable of storing large volumes of CO₂","Overlying thick, low-permeability caprock to provide an effective seal","Favourable structural or stratigraphic traps (e.g., anticlines, fault-bounded closures) without major leakage pathways","Caprock with connected fractures, faults, or high micro-permeability"],correct:[0,1,2]},
+  {id:60,type:"msq",text:"Which of the following statements about the IPCC are correct?",opts:["The IPCC assesses scientific, technical, and socio-economic information related to climate change.","It conducts its own original research experiments on climate change.","It publishes comprehensive assessment reports approximately every 5–7 years.","It provides policy recommendations and legally binding directives to countries."],correct:[0,2]},
+
+  // ── QUIZ 5 MCQ ──
+  {id:61,type:"mcq",text:"In region A, wind blows at 20 m/s (ambient temp 25°C); region B at 25 m/s (35°C). The air density ratio ρA/ρB = 1.03. What is the ratio of maximum available wind power in A to B?",opts:["0.42","0.52","1.02","0.82"],correct:[1]},
+  {id:62,type:"mcq",text:"The power coefficient (Cₚ) of a wind turbine is defined as",opts:["the ratio of the electrical power output to the kinetic power available in the wind.","the ratio of the rotor swept area to the land area occupied.","the ratio of the mechanical power at the turbine shaft to the electrical power output.","the ratio of the total wind energy available to the wind power."],correct:[0]},
+  {id:63,type:"mcq",text:"Assertion (A): A rapid increase in variable renewable energy without corresponding investments in grid flexibility can lead to power outages and higher electricity prices. Reason (R): Energy security and energy equity are both affected when electricity supply becomes unreliable.",opts:["Both A and R are true, and R is the correct explanation of A.","Both A and R are true, but R is not the correct explanation of A.","A is true, but R is false.","A is false, but R is true."],correct:[0]},
+  {id:64,type:"mcq",text:"If the angle of incidence increases from 0° to 60°, how does the intensity of solar radiation intercepted by the panel change?",opts:["The intensity remains unchanged because the physical area of the plate is constant.","The intensity increases because the physical area of the panel is constant.","The intensity is reduced to 50% of its maximum value.","The intensity becomes zero because the solar rays are parallel to the panel surface."],correct:[2]},
+  {id:65,type:"mcq",text:"Which of the following is NOT typically achieved using an active solar energy system?",opts:["Domestic hot water production","Electricity generation","Refrigeration or cooling","Daylight illumination of interior spaces"],correct:[3]},
+  {id:66,type:"mcq",text:"Which factor most commonly gives offshore wind farms higher capacity factors than onshore farms?",opts:["Lower transmission losses associated with subsea cables","Reduced environmental permitting constraints in marine environments","Greater availability of land for turbine spacing","Stronger and more consistent wind speeds over ocean surfaces"],correct:[3]},
+  {id:67,type:"mcq",text:"Which of the following statements about renewable energy is always true?",opts:["Renewable energy sources produce no greenhouse gas emissions.","Renewable energy sources are essentially inexhaustible on human timescales.","Renewable energy has no environmental impact.","Renewable energy is cheaper than fossil fuels in all locations."],correct:[1]},
+  {id:68,type:"mcq",text:"In which concentrated solar power (CSP) system is solar radiation concentrated along a line focus, rather than at a single point?",opts:["Parabolic dish system","Parabolic trough system","Solar power tower system","Linear Fresnel reflector system"],correct:[1]},
+  {id:69,type:"mcq",text:"For a flat-plate solar collector installed at a latitude of 30°N, what is the approximate optimum tilt angle to maximize solar energy collection for space heating applications?",opts:["15°","25°","35°","45°"],correct:[3]},
+  {id:70,type:"mcq",text:"Bifacial solar panels can generate more energy than monofacial panels primarily because",opts:["they use a higher-efficiency cell material.","they can capture reflected and diffuse light from the rear side.","they operate at a higher temperature.","they require less tracking."],correct:[1]},
+
+  // ── QUIZ 5 MSQ ──
+  {id:71,type:"msq",text:"Which of the following are essential components of passive solar design for buildings?",opts:["Apertures (windows, skylights for solar access)","Absorbers (surfaces that collect solar heat)","Thermal mass (materials that store and release heat)","Active mechanical systems (fans, pumps, or HVAC)"],correct:[0,1,2]},
+  {id:72,type:"msq",text:"Which of the following are commonly classified as thin-film photovoltaic technologies?",opts:["Cadmium telluride (CdTe)","Amorphous silicon (a-Si)","Dye-sensitised solar cell (DSSC)","Copper indium gallium diselenide (CIGS)"],correct:[0,1,3]},
+  {id:73,type:"msq",text:"Which of the following are commonly used fixed-bottom offshore wind foundations?",opts:["Gravity Base","Monopile","Jacket","Spar-Buoy"],correct:[0,1,2]},
+  {id:74,type:"msq",text:"Which of the following are mechanical energy storage technologies?",opts:["Flywheels","Pumped hydro","Compressed air energy storage","Chillers"],correct:[0,1,2]},
+  {id:75,type:"msq",text:"Which of the following statements correctly describe the land-use characteristics of wind energy systems?",opts:["Wind farms generally have lower power density than utility-scale solar PV.","Turbine spacing requirements completely prevent other land uses.","Most of the land within wind farms can still be used for agriculture or grazing.","The effective land footprint of wind turbines is dominated by access roads and foundations."],correct:[0,2,3]},
+
+  // ── WEEK 6 MCQ ──
+  {id:76,type:"mcq",text:"The primary physical principle exploited in tidal barrage power plants is based on",opts:["conservation of momentum","conservation of kinetic energy of currents","gravitational potential energy due to sea level difference","thermal gradient between surface and deep water"],correct:[2]},
+  {id:77,type:"mcq",text:"Which of the following ocean energy technologies is most site-specific in nature?",opts:["Ocean thermal energy conversion (OTEC)","Wave energy converters","Tidal stream turbines","Salinity gradient power"],correct:[0]},
+  {id:78,type:"mcq",text:"Pressure Retarded Osmosis (PRO) directly converts",opts:["thermal energy to mechanical energy","chemical potential difference to hydraulic power","kinetic energy to electrical energy","osmotic pressure to heat"],correct:[1]},
+  {id:79,type:"mcq",text:"The wave power per unit crest length in deep water is proportional to (H = wave height, T = wave period)",opts:["H","H²","H²T","HT²"],correct:[2]},
+  {id:80,type:"mcq",text:"The release of geothermal steam and non-condensable gases from geothermal power plants most commonly results in the emission of",opts:["carbon dioxide (CO₂)","hydrogen sulfide (H₂S)","sulfur dioxide (SO₂)","nitrogen oxides (NOx)"],correct:[1]},
+  {id:81,type:"mcq",text:"Enhanced geothermal systems primarily involve",opts:["exploiting natural steam reservoirs.","using volcanic magma directly.","extracting geothermal energy from shallow aquifers.","artificially fracturing hot dry rocks."],correct:[3]},
+  {id:82,type:"mcq",text:"A run-of-river hydroelectric plant",opts:["requires large reservoir storage.","has negligible environmental impact.","depends strongly on seasonal river flow.","operates only during peak demand."],correct:[2]},
+  {id:83,type:"mcq",text:"Which of the following biomass conversion pathways primarily yields a liquid fuel as its main product?",opts:["Anaerobic digestion","Pyrolysis","Gasification","Hydrothermal liquefaction"],correct:[1]},
+  {id:84,type:"mcq",text:"Assertion (A): Pretreatment of lignocellulosic biomass is essential for high-yield bioethanol production. Reason (R): Pretreatment reduces the ash content of biomass.",opts:["Both A and R are true, and R is the correct explanation of A.","Both A and R are true, but R is not the correct explanation of A.","A is true, but R is false.","A is false, but R is true."],correct:[1]},
+  {id:85,type:"mcq",text:"The hydraulic power available at the turbine inlet of a hydroelectric power plant is proportional to (Q = water discharge, H = effective head)",opts:["QH","QH²","Q²H","Q²H²"],correct:[0]},
+
+  // ── WEEK 6 MSQ ──
+  {id:86,type:"msq",text:"Environmental concerns associated with large hydropower projects include",opts:["sediment trapping.","displacement of local communities.","methane emissions from reservoirs.","high operational carbon emissions."],correct:[0,1,2]},
+  {id:87,type:"msq",text:"Which of the following statements accurately describe the origin of geothermal energy?",opts:["Geothermal energy is derived from the decay of radioactive isotopes deep within the Earth's crust.","Geothermal energy is the result of residual heat from the planet's formation and early accretion.","Geothermal energy is exclusively generated in regions with active volcanic activity.","Geothermal energy is primarily the result of the rotation of the Earth's core."],correct:[0,1]},
+  {id:88,type:"msq",text:"Compared to woody biomass, herbaceous biomass generally has",opts:["lower lignin content","higher ash content","higher moisture content","higher bulk density"],correct:[0,1,2]},
+  {id:89,type:"msq",text:"Wave energy is considered an indirect form of solar energy because",opts:["solar heating generates wind","wind transfers energy to the ocean surface","solar radiation directly heats ocean water to create surface waves","wave motion arises from thermal expansion of seawater"],correct:[0,1]},
+  {id:90,type:"msq",text:"Wave energy converters commonly exploit",opts:["oscillatory motion of water particles.","bidirectional airflow caused by waves.","kinetic energy of unidirectional ocean currents.","overtopping of waves into reservoirs."],correct:[0,1,3]},
+
+  // ── WEEK 7 MCQ ──
+  {id:91,type:"mcq",text:"Within the 9R framework of circular economy, which strategy most directly involves material-level processing of end-of-life PV modules to extract glass, metals, and semiconductor constituents?",opts:["Refurbishing","Repurposing","Recycling","Recovery"],correct:[2]},
+  {id:92,type:"mcq",text:"A company remanufactures 40 electric motors (300 kg CO₂ each) instead of producing new ones (1,000 kg CO₂ each). The total CO₂ saved is:",opts:["20,000 kg","24,000 kg","28,000 kg","40,000 kg"],correct:[2]},
+  {id:93,type:"mcq",text:"Assertion (A): In the 9R framework, strategies with lower R numbers are generally preferred. Reason (R): Lower-R strategies correspond to tighter material loops requiring fewer external inputs.",opts:["Both A and R are true, and R is the correct explanation of A.","Both A and R are true, but R is not the correct explanation of A.","A is true, but R is false.","A is false, but R is true."],correct:[0]},
+  {id:94,type:"mcq",text:"In the Butterfly Diagram of the circular economy, what fundamentally distinguishes the biological cycle from the technical cycle?",opts:["Biological cycles prioritise biodegradable materials and energy recovery, whereas technical cycles emphasise permanent material disposal after use.","Biological cycles return nutrients and materials to natural systems through regeneration, whereas technical cycles retain materials within industrial value chains via reuse, repair, and recycling.","Biological cycles are limited to low-value products with short lifetimes, whereas technical cycles are designed exclusively for high-value, long-lived products.","Biological cycles rely on closed-loop manufacturing with minimal entropy increase, whereas technical cycles function primarily through open-loop resource extraction."],correct:[1]},
+  {id:95,type:"mcq",text:"In an industrial park, a cement manufacturer uses fly ash from a nearby thermal power plant instead of disposing it in landfills. This exemplifies which type of industrial symbiosis synergy?",opts:["Utility synergies","By-product synergies","Leasing or sharing of industrial assets","End-of-life recycling only"],correct:[1]},
+  {id:96,type:"mcq",text:"Which scenario best exemplifies repurposing (R7) in the 9R hierarchy?",opts:["A smart phone is repaired and returned to its original user.","A vehicle engine is restored to original factory specifications.","Discarded shipping containers are converted into modular housing units.","Plastic waste is chemically recycled into monomers."],correct:[2]},
+  {id:97,type:"mcq",text:"A fashion brand designs garments for durability and modular repair, operates in-house repair centres, and resells refurbished clothing. Which circular business model is most dominant?",opts:["Product as a service","Product life extension","Circular supply chain","Sharing platform"],correct:[1]},
+  {id:98,type:"mcq",text:"A manufacturer of industrial compressors retains ownership and charges clients based on compressed air delivered per hour, handling maintenance and end-of-life recovery. This is best described as",opts:["Sharing platform","Product life extension","Product as a service","Circular supply chain"],correct:[2]},
+  {id:99,type:"mcq",text:"Assertion (A): Urban metabolism analysis can help cities achieve a circular economy. Reason (R): By tracking material and energy flows, cities can identify opportunities for reuse, recycling, and resource efficiency.",opts:["Both A and R are true, and R is the correct explanation of A.","Both A and R are true, but R is not the correct explanation of A.","A is true, but R is false.","A is false, but R is true."],correct:[0]},
+  {id:100,type:"mcq",text:"A factory installs energy-efficient motors and reduces solvent use within its own production line but does not exchange resources with other firms. This approach is best described as",opts:["industrial symbiosis","circular economy","green manufacturing","industrial ecology"],correct:[2]},
+
+  // ── WEEK 8 MCQ ──
+  {id:101,type:"mcq",text:"Consider statements on the hydrologic cycle. Which are correct? I. Evapotranspiration represents moisture transfer solely through vegetation loss. II. Infiltration occurs only when surface runoff has started. III. Groundwater flow is primarily driven by differences in hydraulic head. IV. Surface runoff depends on rates of precipitation, infiltration and type of surface.",opts:["I and II","III and IV","II and III","IV and I"],correct:[1]},
+  {id:102,type:"mcq",text:"Why is groundwater availability not proportionate to its volume?",opts:["Most groundwater is saline","Groundwater recharge is negligible","Much groundwater is too deep or inaccessible","Aquifers are uniformly distributed"],correct:[2]},
+  {id:103,type:"mcq",text:"The electrical conductivity of a water sample is 240 μS/cm. If the conversion factor is 0.55 mg·cm/L·μS, find the TDS.",opts:["240 mg/L","436 mg/L","66 mg/L","132 mg/L"],correct:[3]},
+  {id:104,type:"mcq",text:"A 50 mL wastewater sample dried at 105°C shows +0.012 g on filter paper; after ignition at 550°C, loss = 0.004 g. Choose the correct option:",opts:["TSS = 0.20 g/L, FSS = 0.12 g/L, VSS = 0.08 g/L","TSS = 0.24 g/L, FSS = 0.16 g/L, VSS = 0.08 g/L","TSS = 0.24 g/L, FSS = 0.08 g/L, VSS = 0.16 g/L","TSS = 0.32 g/L, FSS = 0.16 g/L, VSS = 0.16 g/L"],correct:[1]},
+  {id:105,type:"mcq",text:"A water sample contains Ca²⁺ = 60 mg/L, Mg²⁺ = 24 mg/L, HCO₃⁻ = 122 mg/L. Determine the non-carbonate hardness as mg/L CaCO₃.",opts:["100 mg/L","150 mg/L","200 mg/L","250 mg/L"],correct:[1]},
+  {id:106,type:"mcq",text:"The ionic product of water at 50°C is Kw = 5.476×10⁻¹⁴. What is the pH of pure water?",opts:["7","6.77","6.63","8.35"],correct:[2]},
+  {id:107,type:"mcq",text:"A wastewater sample has ultimate BOD (L₀) = 400 mg/L. The 5-day BOD at 20°C is 240 mg/L. Determine the 3-day BOD at 30°C (θ = 1.047).",opts:["218 mg/L","232 mg/L","278 mg/L","332 mg/L"],correct:[1]},
+  {id:108,type:"mcq",text:"A wastewater sample is diluted to 2% by volume for BOD₅ test. After 5 days, DO depletion in diluted sample is 2.40 mg/L. Determine BOD₅ of original wastewater.",opts:["240 mg/L","120 mg/L","48 mg/L","200 mg/L"],correct:[1]},
+  {id:109,type:"mcq",text:"Assertion (A): COD of a wastewater sample is generally higher than its BOD. Reason (R): The BOD test measures oxygen uptake associated with microbial oxidation processes under controlled incubation conditions.",opts:["Both A and R are true, and R is the correct explanation of A","Both A and R are true, but R is not the correct explanation of A","A is true, but R is false","A is false, but R is true"],correct:[1]},
+  {id:110,type:"mcq",text:"Using the Streeter–Phelps model, DO deficit = 5.2 mg/L; saturation DO = 9.2 mg/L. What is the actual DO concentration?",opts:["14.4","5.2","4","0"],correct:[2]},
+  {id:111,type:"mcq",text:"Immediately downstream of a wastewater discharge, mixed flow has ultimate BOD = 12.5 mg/L, DO = 6.9 mg/L, DO_sat = 8.9 mg/L, velocity = 0.40 m/s, depth = 2.5 m, kd = 0.18/day, kr = 0.41/day. Find time and distance to critical DO deficit.",opts:["tₑ = 3.68 days, xₑ = 127.18 km","tₑ = 2.12 days, xₑ = 73.267 km","tₑ = 1.64 days, xₑ = 56.678 km","tₑ = 2.58 days, xₑ = 89.164 km"],correct:[3]},
+  {id:112,type:"mcq",text:"Consider statements on the Streeter–Phelps DO sag curve. I. Oxygen deficit initially increases downstream due to bacterial oxidation. II. At critical point, deoxygenation and reoxygenation rates are equal. III. Critical point corresponds to location of maximum reaeration rate. IV. Oxygen deficit begins to increase when reaeration exceeds deoxygenation. Which are correct?",opts:["I and II only","I and III only","II and III only","II and IV only"],correct:[0]},
+  {id:113,type:"mcq",text:"Under the revised NGT sewage discharge standards (2018), the permissible limit for Fecal Coliforms in Mega and Metropolitan cities is:",opts:["100 MPN/100 ml","1000 MPN/100 ml","50 MPN/100 ml","230 MPN/100 ml"],correct:[3]},
+
+  // ── WEEK 9 MCQ ──
+  {id:114,type:"mcq",text:"In the integrated solid waste management hierarchy, which is considered the highest priority?",opts:["Recycling","Landfilling","Source reduction and prevention","Incineration"],correct:[2]},
+  {id:115,type:"mcq",text:"Which of the following is defined as the contaminated liquid that drains from an open dump or landfill into the soil?",opts:["Sludge","Leachate","Effluent","Sullage"],correct:[1]},
+  {id:116,type:"mcq",text:"In the plastic resin identification coding system (1 to 7), what does the number '6' represent?",opts:["PET (Polyethylene Terephthalate)","HDPE (High-Density Polyethylene)","Polystyrene (Thermocol)","Polypropylene"],correct:[2]},
+  {id:117,type:"mcq",text:"In the global composition of MSW, which of the following is categorized under 'Inert' material?",opts:["Food waste","Paper and cardboard","Soil and dirt","Plastics"],correct:[2]},
+  {id:118,type:"mcq",text:"Which factor leads to significant changes in the amount of leaf fall and yard waste found in MSW?",opts:["Population size","Seasonal variations","Income level","Industrial activity"],correct:[1]},
+  {id:119,type:"mcq",text:"Which economic bracket typically exhibits the highest per capita municipal solid waste (MSW) generation rates?",opts:["Low-income nations","Lower middle-income nations","High-income nations","Rural areas"],correct:[2]},
+  {id:120,type:"mcq",text:"Which laboratory device is used to measure the energy content or heating value of solid waste?",opts:["Bomb calorimeter","Hot air oven","pH meter","Spectrophotometer"],correct:[0]},
+  {id:121,type:"mcq",text:"The 'proximate analysis' of solid waste involves the determination of which of the following?",opts:["Trace metals","Elemental composition (C, H, N, O, S)","Moisture, Volatile Matter, Fixed Carbon, and Ash","Bacterial count"],correct:[2]},
+  {id:122,type:"mcq",text:"Which thermal processing method utilizes sub-stoichiometric amounts of air to convert waste?",opts:["Incineration","Open burning","Gasification/Pyrolysis","Composting"],correct:[2]},
+  {id:123,type:"mcq",text:"Which biological treatment process occurs specifically in the absence of oxygen?",opts:["Windrow composting","Vermicomposting","Anaerobic digestion","Aerobic digestion"],correct:[2]},
+  {id:124,type:"mcq",text:"A metropolitan area has a population of 4.5 million people with an average per capita waste generation rate of 0.75 kg/capita/day. Determine the total daily waste generation.",opts:["3,850 tons/day","3,375 tons/day","3,125 tons/day","3,275 tons/day"],correct:[1]},
+
+  // ── WEEK 10 MCQ ──
+  {id:125,type:"mcq",text:"Two noise sources produce sound levels of 34 dB and 40 dB. If both operate together, what is the combined noise level?",opts:["40 dB","41 dB","42 dB","46 dB"],correct:[1]},
+  {id:126,type:"mcq",text:"If the sound pressure level increases from 20 μPa to 2000 μPa, how does the decibel level change?",opts:["+10 dB","+20 dB","+40 dB","+60 dB"],correct:[2]},
+  {id:127,type:"mcq",text:"Why does the arithmetic average of instantaneous sound pressure values over time become meaningless?",opts:["Noise values fluctuate randomly","Negative and positive pressure variations cancel out","Pressure cannot be averaged mathematically","Pressure is always constant"],correct:[1]},
+  {id:128,type:"mcq",text:"A quiet library measures around 34 dB, while a busy street measures around 85 dB. How many times more intense is the busy street noise?",opts:["50×","100×","10,000×","100,000×"],correct:[3]},
+  {id:129,type:"mcq",text:"A sound wave travels in air at 300 K with wavelength 0.5 m. Determine the speed and frequency.",opts:["c=297 m/s, f=614 Hz","c=317 m/s, f=624 Hz","c=347 m/s, f=694 Hz","c=447 m/s, f=794 Hz"],correct:[2]},
+  {id:130,type:"mcq",text:"The audiometric '4 kHz notch' commonly seen in occupational noise exposure indicates:",opts:["Temporary hearing loss in speech frequency","Permanent noise induced hearing loss","Age-related presbycusis","Conductive hearing loss"],correct:[1]},
+  {id:131,type:"mcq",text:"A noise level of 88 dB(A) is observed for 20 minutes, then reduces to 72 dB(A) for 40 minutes. Determine the Leq for the entire 1-hour period.",opts:["74.4 dB(A)","77.4 dB(A)","80.4 dB(A)","83.4 dB(A)"],correct:[3]},
+  {id:132,type:"mcq",text:"A generator produces 100 dB(A) at 5 m away. What is the approximate SPL at Location B, 45 m away?",opts:["78.91 dB(A)","80.91 dB(A)","86.91 dB(A)","90.91 dB(A)"],correct:[1]},
+  {id:133,type:"mcq",text:"Traffic noise from a highway is measured as 85 dB(A) at 10 m away. What is the approximate SPL at 80 m away?",opts:["55.96 dB(A)","65.96 dB(A)","75.96 dB(A)","85.96 dB(A)"],correct:[2]},
+  {id:134,type:"mcq",text:"Assertion (A): A measured sound level of 59 dBA at the boundary of a private house (daytime, not silence zone) is a violation as it exceeds the 55 dBA limit. Reason (R): Any value above the permitted environmental noise level is a violation.",opts:["Both A and R are true, and R is the correct explanation of A","Both A and R are true, but R is not the correct explanation of A","Either of A or R is true","Both A and R are false"],correct:[3]},
+  {id:135,type:"mcq",text:"What is the 'shadow zone' created by a noise barrier?",opts:["Area where sound becomes amplified behind the barrier","Area behind the barrier where sound is significantly reduced","Area where sound is reflected back to the source","Region where only high frequency noise exists"],correct:[1]},
+  {id:136,type:"mcq",text:"Assertion (A): Even if a noise barrier is made infinitely tall, the sound level behind it can never become zero. Reason (R): Diffraction of sound over the barrier continues to transmit some sound energy into the shadow zone.",opts:["Both A and R are true, and R correctly explains A","Both A and R are true, but R does not explain A","A is true, R is false","A is false, R is true"],correct:[0]},
+  {id:137,type:"mcq",text:"As per the Indian Environmental Noise (Regulation) Rules, the duration of Night Time and Day Time are:",opts:["Night: 8pm–6am; Day: 6am–8pm","Night: 9pm–5am; Day: 5am–9pm","Night: 10pm–6am; Day: 6am–10pm","Night: 12am–6am; Day: 6am–12am"],correct:[2]},
+
+  // ── WEEK 11 MCQ ──
+  {id:138,type:"mcq",text:"Which statement best reflects the relationship between biodiversity and ecosystem functioning?",opts:["Biodiversity has no role in ecosystem processes","Higher biodiversity supports efficient energy flow and nutrient cycling","Biodiversity affects only species richness","Ecosystem functioning depends only on climate."],correct:[1]},
+  {id:139,type:"mcq",text:"For a population following logistic growth, the maximum growth rate (dn/dt) occurs when the population size is:",opts:["Equal to carrying capacity (K)","Greater than carrying capacity","Half of the carrying capacity","Equal to the initial population size"],correct:[2]},
+  {id:140,type:"mcq",text:"An ecosystem has a GPP of 1800 g C m⁻² yr⁻¹. If respiration accounts for 40% of GPP, what is the NPP?",opts:["720 g C m⁻² yr⁻¹","1080 g C m⁻² yr⁻¹","1400 g C m⁻² yr⁻¹","1800 g C m⁻² yr⁻¹"],correct:[1]},
+  {id:141,type:"mcq",text:"Compounds with high water solubility generally show low biomagnification.",opts:["TRUE","FALSE"],correct:[0]},
+  {id:142,type:"mcq",text:"A soil sample contains 40% sand, 40% silt, and 20% clay. Based on the soil texture triangle, the soil is best classified as:",opts:["Sandy loam","Clay loam","Loam","Silt loam"],correct:[2]},
+  {id:143,type:"mcq",text:"If an ecosystem is dominated by chemoautotrophic sulphur bacteria, which condition is most likely?",opts:["High oxygen availability and low sulphur content","Presence of hydrogen sulphide as an energy source","Absence of inorganic nutrients","Dependence on organic carbon for survival"],correct:[1]},
+  {id:144,type:"mcq",text:"A contaminant has a concentration of 0.001 mg/L in water and 1.5 mg/kg in fish tissue. What is the bioconcentration factor (BCF)?",opts:["500 L/kg","1000 L/kg","1500 L/kg","2000 L/kg"],correct:[2]},
+  {id:145,type:"mcq",text:"Assertion (A): DDT shows high biomagnification in aquatic food chains. Reason (R): DDT has a high log Kow value and is lipid soluble.",opts:["Both A and R are true, and R is the correct explanation of A","Both A and R are true, but R is not the correct explanation of A","A is true, but R is false","A is false, but R is true"],correct:[0]},
+  {id:146,type:"mcq",text:"According to the law of the minimum, plant growth is controlled by:",opts:["Total nutrient concentration","Nutrient available in excess","Nutrient present in the least proportion relative to the requirement","Atmospheric CO₂ concentration"],correct:[2]},
+
+  // ── WEEK 11 MSQ ──
+  {id:147,type:"msq",text:"Which characteristics distinguish autotrophs from heterotrophs?",opts:["Autotrophs use CO₂ as a carbon source","Heterotrophs rely on organic carbon","Autotrophs cannot be phototrophic","Heterotrophs occupy higher trophic levels than producers."],correct:[0,1,3]},
+  {id:148,type:"msq",text:"Which of the following statements regarding the Earth's energy budget and solar radiation are CORRECT?",opts:["Approximately 47% of all solar radiation lies in the visible region (380 to 770 nm).","'Reflection' occurs when the reflected light has a longer wavelength than the incident light.","'Radiation' from the Earth is primarily long-wave infrared radiation (heat).","About 30% of incoming solar energy is reflected back into space by the atmosphere, clouds, and Earth's surface combined."],correct:[0,2,3]},
+  {id:149,type:"msq",text:"Rainfall influences soil formation through:",opts:["Leaching of minerals","Wet deposition of particulate matter","Reduction of soil acidity","Chemical weathering"],correct:[0,1,3]},
+  {id:150,type:"msq",text:"Which of the following statements regarding overgrazing are correct?",opts:["Moderate grazing can stimulate plant growth","Excessive grazing prevents vegetation renewal","Overgrazing increases soil stability","Overgrazing enhances soil erosion"],correct:[0,1,3]},
+
+  // ── WEEK 12 MCQ ──
+  {id:151,type:"mcq",text:"Which provision best distinguishes the Environment (Protection) Act, 1986 from the Water Act, 1974 and the Air Act, 1981?",opts:["It establishes Pollution Control Boards","It defines the emission standards for industries","It provides regulations only for industrial pollution","Empowers Central Government to protect the environment in a holistic manner"],correct:[3]},
+  {id:152,type:"mcq",text:"Which feature distinguishes the Vienna Convention (1985) from the Montreal Protocol (1987)?",opts:["Focus on climate change mitigation","Provisions for technology transfer and financial assistance to developing countries","Absence of legally binding obligations","Non-participation of developing countries"],correct:[2]},
+  {id:153,type:"mcq",text:"The principle of 'common but differentiated responsibilities' under UNFCCC primarily accounts for",opts:["Differences in national legal authority for environment","Historical GHG emissions and mitigation capacity","Awareness about degree of exposure to climate related impacts","Population size influencing future emissions"],correct:[1]},
+  {id:154,type:"mcq",text:"Which of the following Acts does not fall under the original jurisdiction of the National Green Tribunal?",opts:["Water (Prevention and Control of Pollution) Act, 1974","Forest (Conservation) Act, 1980","Wildlife (Protection) Act, 1972","Biological Diversity Act, 2002"],correct:[2]},
+  {id:155,type:"mcq",text:"Assertion (A): The National Green Tribunal ensures faster environmental justice. Reason (R): It replaces High Courts in all environmental matters.",opts:["Both A and R are true and R explains A","Both A and R are true but R does not explain A","A is true but R is false","A is false but R is true"],correct:[2]},
+  {id:156,type:"mcq",text:"Which of the following statements about the IPCC are correct? (Select the combination that represents the accurate statement among the answer options.)",opts:["The IPCC conducts its own original research experiments.","The IPCC assesses existing scientific information and publishes comprehensive assessment reports approximately every 5–7 years.","The IPCC provides legally binding directives to countries.","The IPCC was established in 2010 as part of the Paris Agreement."],correct:[1]},
+  {id:157,type:"mcq",text:"With reference to the Paris Agreement (2015) and India's NDC, which statements are correct? (Choose the option listing only correct statements.)",opts:["1 and 2 only (Paris not legally binding; India committed to 33–35% intensity reduction)","1, 2 and 3 only","2, 3 and 4 only (India: 33–35% intensity; 40% non-fossil capacity; 2.5–3 Gt carbon sink)","1, 2, 3 and 4"],correct:[2]},
+
+  // ── WEEK 1 remaining MCQ (Q22–Q25) ──
+  {id:158,type:"mcq",text:"A population with an initial size of 1,00,000 grows at 8% per year using the geometric method. What is the population after 25 years?",opts:["3.20 × 10⁵","4.15 × 10⁵","5.48 × 10⁵","7.20 × 10⁵"],correct:[2]},
+  {id:159,type:"mcq",text:"Which statement correctly describes the relationship between population size and pollution levels?",opts:["Region Y always has higher pollution","Population size alone determines impact","Per capita resource consumption strongly influences pollution levels","Pollution levels are independent of lifestyle"],correct:[2]},
+  {id:160,type:"msq",text:"Which of the following are driving forces of sustainable development?",opts:["Human health and safety","Financial implications and property values","Civic pride and public responsibility","Unlimited resource extraction"],correct:[0,1,2]},
+  {id:161,type:"mcq",text:"An agropolis can manage waste sustainably.",opts:["TRUE","FALSE"],correct:[0]},
+
+  // ── WEEK 4 remaining — Match Kyoto/Paris/CDM/Carbon Credit ──
+  {id:162,type:"mcq",text:"Match the concepts: A. Kyoto Protocol  B. Paris Agreement  C. Clean Development Mechanism  D. Carbon Credit — with: 1. Market-based mechanism for emission reduction projects in developing countries  2. International treaty with legally binding emission reduction targets for developed countries  3. Unit representing one ton of CO₂-equivalent reduced or avoided  4. Climate agreement guided by NDCs",opts:["A–1, B–2, C–3, D–4","A–2, B–4, C–1, D–3","A–2, B–1, C–4, D–3","A–1, B–3, C–2, D–4"],correct:[1]},
+
+  // ── WEEK 8 — remaining questions (Q4–Q25) not yet in bank ──
+  {id:163,type:"mcq",text:"The composition of a groundwater sample was determined. The ionic strength of the water is:",opts:["3.17 mM","6.34 mM","2.21 mM","1.10 mM"],correct:[0]},
+  {id:164,type:"mcq",text:"Match List I (A. Deoxygenation  B. Reaeration  C. Anoxic condition  D. Sub-oxic condition) with List II (1. DO = 0 mg/L  2. DO below saturation  3. Atmospheric oxygen transfer  4. Bacterial oxidation of organic matter).",opts:["A–4, B–3, C–1, D–2","A–1, B–2, C–3, D–4","A–2, B–3, C–1, D–4","A–4, B–1, C–2, D–3"],correct:[0]},
+  {id:165,type:"mcq",text:"The electrical conductivity of a water sample is 240 µS/cm with a TDS conversion factor of 0.55 mg·cm/(L·µS). Find the TDS of the water sample.",opts:["240 mg/L","436 mg/L","66 mg/L","132 mg/L"],correct:[3]},
+  {id:166,type:"mcq",text:"A 50 mL wastewater sample was filtered; increase in filter paper mass after drying at 105°C = 0.012 g; loss in mass after ignition at 550°C = 0.004 g. Identify TSS, FSS, and VSS.",opts:["TSS = 0.20 g/L, FSS = 0.12 g/L, VSS = 0.08 g/L","TSS = 0.24 g/L, FSS = 0.16 g/L, VSS = 0.08 g/L","TSS = 0.24 g/L, FSS = 0.08 g/L, VSS = 0.16 g/L","TSS = 0.32 g/L, FSS = 0.16 g/L, VSS = 0.16 g/L"],correct:[1]},
+  {id:167,type:"mcq",text:"A water sample contains Ca²⁺ = 60 mg/L, Mg²⁺ = 24 mg/L, and HCO₃⁻ = 122 mg/L. Determine the non-carbonate hardness as mg/L CaCO₃.",opts:["100 mg/L","150 mg/L","200 mg/L","250 mg/L"],correct:[1]},
+  {id:168,type:"mcq",text:"The ionic product of pure water at 50°C is Kw = 5.476 × 10⁻¹⁴. Determine the pH of pure water at this temperature.",opts:["7","6.77","6.63","8.35"],correct:[2]},
+  {id:169,type:"mcq",text:"A wastewater sample has ultimate BOD (L₀) = 400 mg/L and 5-day BOD at 20°C = 240 mg/L. Determine the 3-day BOD at 30°C (temperature correction factor θ = 1.047).",opts:["218 mg/L","232 mg/L","278 mg/L","332 mg/L"],correct:[1]},
+  {id:170,type:"mcq",text:"An effluent is discharged into a stream at 12°C. BOD rate constant at 20°C = 0.31 day⁻¹, θ = 1.06 (base-e kinetics). Determine the fraction of ultimate oxygen demand exerted after 5 days.",opts:["0.45","0.54","0.62","0.75"],correct:[2]},
+  {id:171,type:"mcq",text:"If a wastewater sample contains 50 mg/L of ammonia (NH₃), determine the theoretical nitrogenous BOD (NBOD).",opts:["115.24 mg O₂/L","263.58 mg O₂/L","140.78 mg O₂/L","188.17 mg O₂/L"],correct:[3]},
+  {id:172,type:"mcq",text:"A municipal wastewater sample is diluted to 2% by volume. After 5 days, the DO depletion in the diluted sample is 2.40 mg/L. Determine the BOD₅ of the original wastewater.",opts:["240 mg/L","120 mg/L","48 mg/L","200 mg/L"],correct:[1]},
+  {id:173,type:"mcq",text:"Assertion (A): The COD of a wastewater sample is generally higher than its BOD. Reason (R): The BOD test measures oxygen uptake associated with microbial oxidation under controlled incubation conditions.",opts:["Both A and R are true, and R is the correct explanation of A","Both A and R are true, but R is not the correct explanation of A","A is true, but R is false","A is false, but R is true"],correct:[1]},
+  {id:174,type:"mcq",text:"Which option is correct with respect to ThOD for pentane (C₅H₁₂), cyclopentane (C₅H₁₀), decane (C₁₀H₂₂), and cyclodecane (C₁₀H₂₀)?",opts:["The ThOD per gram of carbon for cyclopentane and cyclodecane is equal.","The ThOD per gram of compound is the same for pentane and cyclopentane.","The ThOD per gram of carbon for decane is greater than that for pentane.","The ThOD per gram of compound for cyclodecane is greater than that for decane."],correct:[0]},
+  {id:175,type:"mcq",text:"Consider statements: I. Organic nitrogen is converted to ammonia by bacteria and fungi. II. Ammonia is oxidized to nitrite by Nitrosomonas in aerobic environments. III. Nitrogenous BOD is generally observed 7–10 days after beginning BOD test. IV. Nitrite is the final end-product of nitrogen in flowing waters. Which are correct?",opts:["III only","I, II and III","I, III, and IV","I and III only"],correct:[1]},
+  {id:176,type:"mcq",text:"A river (flow = 1500 m³/s, BOD = 18 mg/L, DO = 5 mg/L) receives two wastewater streams: first at 25 m³/s, BOD = 300 mg/L; second at 35 m³/s, BOD = 200 mg/L (both with zero DO). Determine the resulting BOD and DO downstream.",opts:["BOD = 26.6 mg/L, DO = 4.8 mg/L","BOD = 29.5 mg/L, DO = 4.2 mg/L","BOD = 24.3 mg/L, DO = 5 mg/L","BOD = 18 mg/L, DO = 5 mg/L"],correct:[0]},
+  {id:177,type:"mcq",text:"Immediately downstream of a discharge: ultimate BOD = 10 mg/L, DO = 6.2 mg/L, DO_sat = 9.0 mg/L, kd = 0.20 day⁻¹, kr = 0.50 day⁻¹. Critical deficit is reached at 2.0 days. Determine the minimum DO in the river.",opts:["3.05 mg/L","5.95 mg/L","9 mg/L","6.2 mg/L"],correct:[1]},
+  {id:178,type:"mcq",text:"Arrange the following water bodies in increasing order of reaeration rates: I. Rapids and waterfalls  II. Small ponds and backwaters  III. Swift streams  IV. Large streams of normal velocity",opts:["2 → 3 → 4 → 1","4 → 2 → 3 → 1","2 → 4 → 3 → 1","3 → 4 → 2 → 1"],correct:[2]},
+  {id:179,type:"mcq",text:"Water quality parameters: BOD qi=62 (w=0.20), DO qi=85 (w=0.30), Turbidity qi=52 (w=0.15), Total Solids qi=90 (w=0.15), Nitrates qi=25 (w=0.20). Determine the Water Quality Index.",opts:["100","314","64.2","58.6"],correct:[2]},
+
+  // ── WEEK 9 remaining ──
+  {id:180,type:"mcq",text:"How many service level benchmarks are established under the Solid Waste Management Rules 2016 in India?",opts:["5","8","10","12"],correct:[2]},
+  {id:181,type:"mcq",text:"What does the abbreviation 'WEEE' stand for in the context of electronic waste?",opts:["Waste Electrical and Electronic Equipment","Weekly Electronic Energy Evaluation","Water, Electricity, and Energy Efficiency","World Environmental and Electronic Engineering"],correct:[0]},
+  {id:182,type:"mcq",text:"On which date and year were the first E-waste (Management and Handling) Rules brought into effect in India?",opts:["January 1, 2010","May 1, 2012","August 15, 2015","October 2, 2016"],correct:[1]},
+  {id:183,type:"mcq",text:"Dermal and eye irritation resulting from occupational exposure to e-waste are classified as:",opts:["Carcinogenic effects","Non-carcinogenic or cytotoxic effects","Infectious diseases","Genetic disorders"],correct:[1]},
+  {id:184,type:"mcq",text:"A laboratory technician prepares a 15 kg composite MSW sample for combustion testing. Based on moisture content data, the total Dry Weight of the 15 kg sample is:",opts:["8.475 kg","8.275 kg","8.775 kg","8.175 kg"],correct:[1]},
+  {id:185,type:"mcq",text:"A facility processes 15 tons of MSW (energy content 2,800 kcal/kg) at 30% efficiency. Determine the net usable energy in kcal.",opts:["1,26,00,000 kcal","1,20,00,000 kcal","1,24,00,000 kcal","1,28,00,000 kcal"],correct:[0]},
+  {id:186,type:"mcq",text:"Determine the composite energy content (kJ/kg) and the status of waste for incineration requirement.",opts:["11,250 kJ/kg (Does not meet requirement)","13,320 kJ/kg (Meets requirement)","14,200 kJ/kg (Meets requirement)","10,800 kJ/kg (Does not meet requirement)"],correct:[2]},
+  {id:187,type:"mcq",text:"Calculate the overall C/N ratio of the final waste mixture for composting.",opts:["20:1","24:1","23:1","30:1"],correct:[1]},
+
+  // ── WEEK 10 remaining ──
+  {id:188,type:"mcq",text:"A sound level meter is tested: (i) 10,000 Hz at 65 dB using C-weighting; (ii) 10 Hz at 65 dB using D-weighting. What are the expected measured levels?",opts:["65 dB(C) and 65 dB(D)","60 dB(C) and 39 dB(D)","55 dB(C) and 50 dB(D)","70 dB(C) and 49 dB(D)"],correct:[1]},
+  {id:189,type:"mcq",text:"Six SPL readings at equal time intervals: 45, 52, 60, 70, 75, 80 dB. What is the average SPL using logarithmic averaging?",opts:["66 dB","68 dB","71 dB","75 dB"],correct:[2]},
+  {id:190,type:"mcq",text:"Match sound level meter response types (Fast, Slow, Impulse) with their response times (a=1s, b=35ms, c=0.125s, d=0.8ms).",opts:["1–a, 2–b, 3–c","1–d, 2–b, 3–a","1–a, 2–c, 3–d","1–c, 2–a, 3–b"],correct:[3]},
+  {id:191,type:"mcq",text:"Match sound level meter components (1.Microphone 2.Pre-amplifier 3.Weighting Network 4.Amplifier 5.Rectifier) with functions (a.AC to DC conversion b.Sound to electrical c.Human-response frequency modification d.Boosts from microphone e.Boosts from weighting).",opts:["1–b, 2–d, 3–c, 4–e, 5–a","1–d, 2–b, 3–e, 4–c, 5–a","1–c, 2–b, 3–d, 4–a, 5–e","1–b, 2–c, 3–d, 4–e, 5–a"],correct:[0]},
+  {id:192,type:"mcq",text:"Match hearing assessment tests (1.Pure Tone Audiometry 2.Acoustic Reflex Test 3.Tympanometry 4.Tuning Fork Test) with their purpose (a.Reflex tightening in response to loud noise b.Non-invasive headphone test in soundproof room c.Air pushed into ear to measure eardrum movement d.Distinguishes conductive from sensorineural hearing loss).",opts:["1–b, 2–a, 3–c, 4–d","1–c, 2–d, 3–a, 4–b","1–d, 2–b, 3–c, 4–a","1–a, 2–c, 3–b, 4–d"],correct:[0]},
+  {id:193,type:"mcq",text:"Match types of hearing loss (1.TTS 2.PTS 3.Conductive HL 4.Sensorineural HL) with descriptions (a.Outer/middle ear problem, possibly reversible b.Inner ear or nerve damage c.Ringing/muffling in first 2 hrs of exposure d.4 kHz notch, high frequency dip).",opts:["1–a, 2–c, 3–b, 4–d","1–a, 2–d, 3–c, 4–b","1–c, 2–d, 3–a, 4–b","1–c, 2–b, 3–d, 4–a"],correct:[2]},
+  {id:194,type:"mcq",text:"A stationary industrial compressor radiates 0.01 W of acoustic power. Estimate the SPL at 180 m (environmental attenuation Ae = –3 dB, W₀ = 10⁻¹² W).",opts:["35–38 dB(A)","39–42 dB(A)","42–45 dB(A)","45–48 dB(A)"],correct:[1]},
+  {id:195,type:"mcq",text:"Which of the following pairs correctly matches the land use zone with India's daytime noise limit?",opts:["Industrial – 65 dBA","Commercial – 75 dBA","Residential – 55 dBA","Silence zone – 60 dBA"],correct:[2]},
+  {id:196,type:"mcq",text:"Using the Ontario traffic noise prediction model, estimate Leq at a residential receiver 35 m from a highway: two-wheelers=4,800,000/yr, three-wheelers=950,000/yr, four-tyre vehicles=10,512,000/yr, trucks=1,822,080/yr, speed=25 m/s.",opts:["66–69 dBA","70–72 dBA","75–77 dBA","80–83 dBA"],correct:[0]},
+  {id:197,type:"mcq",text:"A highway has total automobile traffic = 5,110,000 vehicles/yr. Using Ontario Ldn formula, estimate Ldn at 50 m from highway (trucks=12%, speed=20 m/s).",opts:["46.5–48.5 dBA","50.5–52.5 dBA","54.5–56.5 dBA","58.5–60.5 dBA"],correct:[3]},
+  {id:198,type:"mcq",text:"Consider statements on noise control: 1. Ear plugs/muffs = path control. 2. Source control = increasing distance. 3. Receiver control = installing barriers, vegetation, reflective panels. Which is/are correct?",opts:["All statements are correct","Only 1 statement correct","Only 2 statements correct","None of the statements is correct"],correct:[3]},
+
+  // ── WEEK 11 remaining ──
+  {id:199,type:"mcq",text:"Match: A. Calcification  B. Salinization  C. Laterization  D. Pedogenesis — with: 1. Accumulation of Fe and Al  2. Removal of salts except Ca and Mg  3. Accumulation of salts due to evaporation  4. Soil formation process",opts:["A→2, B→1, C→3, D→4","A→1, B→3, C→2, D→4","A→3, B→1, C→4, D→2","A→2, B→3, C→1, D→4"],correct:[3]},
+  {id:200,type:"msq",text:"In populations following a logistic growth model, the initial rising portion of the S-shaped curve represents a lag phase with the slowest growth.",opts:["TRUE","FALSE"],correct:[1]},
+  {id:201,type:"mcq",text:"Assertion (A): Soil erosion leads to a decline in agricultural productivity. Reason (R): Soil erosion removes nutrient-rich topsoil.",opts:["Both A and R are true, and R explains A","Both A and R are true, but R does not explain A","A is true, but R is false","A is false, but R is true"],correct:[0]},
+  {id:202,type:"mcq",text:"Match: A. Phytoremediation  B. Bioremediation  C. Contour tillage  D. USLE — with: 1. Microbial degradation of pollutants  2. Use of plants to remove contaminants  3. Reduces runoff velocity  4. Estimates annual soil loss",opts:["A→2, B→1, C→3, D→4","A→1, B→3, C→2, D→4","A→3, B→1, C→4, D→2","A→2, B→3, C→1, D→4"],correct:[0]},
+  {id:203,type:"mcq",text:"Two species occupying overlapping temperature and humidity ranges but competing for food resources best illustrate:",opts:["Habitat differentiation","Overlapping ecological niches","Functional redundancy","Ecological succession"],correct:[1]},
+  {id:204,type:"mcq",text:"Match: A. Bioaccumulation  B. Biomagnification  C. Bioconcentration Factor (BCF)  D. Log Kow — with: 1. Increase in concentration across trophic levels  2. Ratio of tissue concentration to water concentration  3. Build-up of contaminants over time in an organism  4. Measure of hydrophobicity",opts:["A→2, B→1, C→3, D→4","A→1, B→3, C→2, D→4","A→3, B→1, C→2, D→4","A→3, B→1, C→4, D→2"],correct:[2]},
+  {id:205,type:"mcq",text:"If C and P values in the Universal Soil Loss Equation (A = RKLSCP) are reduced due to improved management, the annual soil loss (A) will:",opts:["Increase","Decrease","Remain unchanged","Become zero"],correct:[1]},
+
+  // ── WEEK 12 remaining ──
+  {id:206,type:"mcq",text:"Match the following wetlands (A. Satkosia Gorge  B. Vembanad-Kol Wetland  C. Sundarban Wetland  D. Kolleru Lake) with states (1. Andhra Pradesh  2. Kerala  3. Odisha  4. West Bengal).",opts:["A–3, B–2, C–4, D–1","A–1, B–2, C–4, D–3","A–3, B–1, C–4, D–2","A–2, B–3, C–4, D–1"],correct:[0]},
+  {id:207,type:"mcq",text:"Statement 1: Rapid EIA is to be followed by Comprehensive EIA. Statement 2: Submission of Comprehensive EIA at the first instance would generally be a more efficient approach. Which is/are correct?",opts:["Only Statement 1","Only Statement 2","Both Statement 1 and Statement 2","Neither Statement 1 nor Statement 2"],correct:[1]},
+  {id:208,type:"mcq",text:"Which of the following statements is NOT an outcome of the Almitra H. Patel vs Union of India case?",opts:["Guidelines were issued to ensure segregation of waste prior to generation, including provision of buffer zones around power plants and landfills.","Absolute segregation of waste was made compulsory, and landfills were permitted only for inert waste subject to bio-stabilization within six months.","States and UTs were directed to enforce the Solid Waste Management Rules, 2000, subject to phased implementation based on local capacity.","Open burning of waste on land, including landfills, was completely prohibited by the Tribunal."],correct:[2]},
+  {id:209,type:"mcq",text:"Which statement correctly describes the scope and response in the Edwin Wilson vs Union of India case related to plastic banners?",opts:["The petition sought a nationwide ban on all plastic products, and the NGT directly imposed uniform penalties.","The NGT took cognizance of the environmental impact of flex and PVC banners and issued directions involving MoEF&CC, CPCB, and State PCBs.","The case focused exclusively on plastic waste management in Kerala without involving central authorities.","The petition challenged the constitutional validity of election-related guidelines on plastic use issued by MoEF&CC."],correct:[1]},
+  {id:210,type:"mcq",text:"Which measure was taken by the NGT in the Vardhaman Kaushik vs Union of India case (stubble burning)?",opts:["The Tribunal limited its action to issuing advisories on air pollution without imposing any ban.","The Tribunal banned stubble burning in Punjab, Haryana and Uttar Pradesh and directed states to incentivize farmers to adopt alternative residue management.","The case focused only on local air pollution impacts and excluded inter-state effects.","The Tribunal transferred the matter to the State Pollution Control Boards for independent adjudication."],correct:[1]},
+  {id:211,type:"mcq",text:"Which environmental movement and its associated focus is/are correctly matched? 1.Silent Valley Movement(1978)–Greed Game Political Populism  2.Bishnoi Movement(1730)–Conservation of Khejri trees  3.Jungle Bachao Andolan(1982)–Protection of Kalse forest trees  4.Appiko Movement(1983)–Kunthipuzha River hydroelectric project  5.Chipko Movement(1973)–'Save Himalaya' movement",opts:["2 and 5","1 and 3","1, 3 and 5","2 and 3"],correct:[0]},
+  {id:212,type:"mcq",text:"Match Biomedical Waste colour codes (A.Yellow  B.Red  C.Blue  D.White) with items (1.Broken/contaminated glassware and metallic implants  2.Human/animal anatomical waste and expired medicines  3.Waste sharps including needles, scalpels, blades  4.Contaminated recyclable waste such as tubing, bottles, catheters).",opts:["A–4, B–2, C–3, D–1","A–2, B–3, C–4, D–1","A–3, B–4, C–1, D–2","A–2, B–4, C–3, D–1"],correct:[3]},
+  {id:213,type:"mcq",text:"Which of the following is a feature of the E-Waste (Management and Handling) Rules, 2011?",opts:["Deposit Refund Scheme for end-of-life electronic products","Mandatory environmental clearance for all electronic manufacturing units","Elimination of consumer responsibility in e-waste disposal","Limitation of the Rules to manufacturers and recyclers only"],correct:[0]},
+  {id:214,type:"mcq",text:"Under the Battery Waste Management Rules, 2022, which correctly describes the responsibility of producers?",opts:["Producers are required only to report battery sales to the government","Producers are exempt from compliance if batteries are imported","Producers may dispose waste batteries in landfills after authorization","Producers are responsible for collection and recycling of waste batteries"],correct:[3]},
+  {id:215,type:"mcq",text:"According to the Plastic Waste Management (Amendment) Rules, 2022, which statement is correct?",opts:["Carry bags made of recycled plastic are prohibited for packaging food items","Sachets made of plastic material are permitted for packing gutkha and pan masala","Plastic carry bags must have a minimum thickness of 120 microns from 31st December 2022 onwards","Multi-layered plastic packaging is completely banned irrespective of recyclability"],correct:[2]},
+  {id:216,type:"mcq",text:"Match conventions with their primary focus: A.Vienna Convention,1985  B.Basel Convention,1989  C.UNFCCC,1992  D.Stockholm Convention,2001 — with: 1.Regulation of transboundary movement of hazardous waste  2.Protection of the ozone layer  3.Addressing climate change  4.Control of persistent organic pollutants (POPs)",opts:["A–1, B–3, C–2, D–4","A–2, B–4, C–1, D–3","A–2, B–1, C–3, D–4","A–3, B–1, C–4, D–2"],correct:[2]},
+  {id:217,type:"mcq",text:"Consider environmental principles: 1.Doctrine of Absolute Liability requires polluter to bear cost of preventing future harm even when no actual damage has occurred. 2.Polluter Pays Principle holds polluter responsible for cost of remediating pollution. 3.Precautionary Principle allows judges to examine cases based on possible harm before actual damage occurs. 4.Doctrine of Sustainable Development emphasizes complete prohibition of resource use. 5.Public Trust Doctrine holds that State must protect natural resources for public use. Which are correct?",opts:["2 and 3 only","2, 3 and 5 only","1, 2 and 3 only","2, 3, 4 and 5"],correct:[1]},
+  {id:218,type:"mcq",text:"Match landmark judgments (A.Ratlam Municipality Case,1980  B.Oleum Gas Leak Case,1986  C.Doon Valley Case,1987  D.Ganga Tanneries Case,1988  E.Taj Trapezium Zone Case,1996) with outcomes (1.Closure of polluting tanneries  2.Enforcement of municipal duty despite financial constraints  3.Sustainable development applied to mining  4.Relocation of hazardous industries  5.Protection of cultural heritage from industrial air pollution).",opts:["A–3, B–2, C–4, D–1, E–5","A–2, B–4, C–3, D–1, E–5","A–2, B–3, C–1, D–4, E–5","A–4, B–2, C–3, D–1, E–5"],correct:[1]},
+  {id:219,type:"mcq",text:"Match landmark judgments (A.MC Mehta Environmental Education Case,1991  B.Vellore Tanneries Case,1996  C.MC Mehta vs Kamal Nath,1996  D.APPCB vs Prof. M.V. Nayudu,1999  E.T.N. Godavarman & Sariska Mining Cases) with outcomes (1.Polluter Pays & Sustainable Development  2.Public Trust Doctrine  3.Mandatory environmental education  4.Precautionary approach & burden of proof  5.Ban on mining in forests & CAMPA creation).",opts:["A–4, B–1, C–2, D–3, E–5","A–1, B–3, C–2, D–4, E–5","A–3, B–2, C–1, D–4, E–5","A–3, B–1, C–2, D–4, E–5"],correct:[3]},
+  {id:220,type:"mcq",text:"With reference to Sameer Mehta vs Union of India (NGT), consider: 1.Case arose due to oil spill from sinking of a merchant ship near Mumbai coast. 2.NGT held multiple respondents negligent. 3.Compensation of ₹100 crore was imposed based on Polluter Pays Principle. 4.Compensation was directed to be paid to affected fishermen as individual beneficiaries. Which are correct?",opts:["1, 2 and 3 only","1 and 4 only","2 and 4 only","1, 2, 3 and 4"],correct:[0]},
+  {id:221,type:"mcq",text:"In the Rapid EIA of the River Ib Barrage project, which parameter was primarily varied to evaluate alternative project designs?",opts:["Length of the barrage","Height of the barrage above river bed","Width of the river channel","Distance from the Hirakud reservoir"],correct:[1]},
+  {id:222,type:"mcq",text:"According to the water budget analysis for the Ib River basin, which statement is correct?",opts:["The basin has surplus water throughout the year","Water surplus occurs mainly during July to September","Evaporation losses are negligible compared to rainfall","Annual river flow exceeds total water demand"],correct:[1]},
+  {id:223,type:"mcq",text:"What was the role of GIS and remote sensing in the Rapid EIA of the proposed River Ib Barrage? 1.Delineation of submerged areas using micro-DEM  2.Estimation of storage capacity as a function of barrage height  3.Prediction of future rainfall and climate variability  4.Land use and land cover (LULC) classification using satellite imagery",opts:["1 and 3 only","2 and 3 only","1, 2 and 4 only","1, 2, 3 and 4"],correct:[2]},
+  {id:224,type:"mcq",text:"Which conclusion was drawn from the REIA regarding the feasibility of River Ib Barrage?",opts:["A 6 m barrage fully meets annual water demand","The project primarily affects barren land only","Increasing barrage height reduces submergence","None of the evaluated barrage heights could meet total annual demand"],correct:[3]},
+];
+
+/* ═══════════════════════════════ STATE ═══════════════════════════════ */
+let selectedType = 'mcq';
+let totalAvail = 0;
+let quizQuestions = [];
+let currentIndex = 0;
+let answers = {};       // {qIdx: [optIdx, ...]}
+let confirmed = {};     // {qIdx: true} answered/confirmed
+let liveScore = 0;
+let startTime = null;
+let timerInterval = null;
+
+/* ═══════════════════════════════ HELPERS ═════════════════════════════ */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getFiltered(type) {
+  if (type === 'mcq') return QUESTION_BANK.filter(q => q.type === 'mcq');
+  if (type === 'msq') return QUESTION_BANK.filter(q => q.type === 'msq');
+  return [...QUESTION_BANK];
+}
+
+function updateSetupStats() {
+  const filtered = getFiltered(selectedType);
+  const mcqN = filtered.filter(q => q.type === 'mcq').length;
+  const msqN = filtered.filter(q => q.type === 'msq').length;
+  totalAvail = filtered.length;
+  document.getElementById('availCount').textContent = totalAvail;
+  document.getElementById('mcqCount').textContent = mcqN;
+  document.getElementById('msqCount').textContent = msqN;
+  const slider = document.getElementById('qSlider');
+  slider.max = Math.max(1, totalAvail);
+  slider.value = Math.min(parseInt(slider.value), totalAvail);
+  document.getElementById('qCountDisplay').textContent = slider.value;
+}
+
+/* ═══════════════════════════════ SETUP ══════════════════════════════ */
+document.querySelectorAll('#typeGroup .pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('#typeGroup .pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    selectedType = pill.dataset.type;
+    updateSetupStats();
+  });
+});
+
+const qSlider = document.getElementById('qSlider');
+qSlider.addEventListener('input', () => {
+  document.getElementById('qCountDisplay').textContent = qSlider.value;
+});
+
+updateSetupStats();
+
+document.getElementById('btnStart').addEventListener('click', () => {
+  const nQ = parseInt(qSlider.value);
+  const pool = getFiltered(selectedType);
+  const shuffled = shuffle(pool).slice(0, nQ);
+
+  // Randomize option order within each question
+  quizQuestions = shuffled.map(q => {
+    const indices = q.opts.map((_, i) => i);
+    const shuffledIdx = shuffle(indices);
+    return {
+      ...q,
+      displayOpts: shuffledIdx.map(i => q.opts[i]),
+      displayCorrect: q.correct.map(c => shuffledIdx.indexOf(c))
+    };
+  });
+
+  answers = {};
+  confirmed = {};
+  liveScore = 0;
+  currentIndex = 0;
+  startTime = Date.now();
+
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('quizScreen').classList.remove('hidden');
+  document.getElementById('liveTot').textContent = quizQuestions.length;
+  document.getElementById('liveScore').textContent = 0;
+
+  startTimer();
+  buildDotNav();
+  renderQuestion();
+});
+
+/* ═══════════════════════════════ TIMER ═════════════════════════════ */
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+    const s = String(elapsed % 60).padStart(2, '0');
+    document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+}
+
+function getTimeTaken() {
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const m = Math.floor(elapsed / 60);
+  const s = elapsed % 60;
+  return `${m}m ${s}s`;
+}
+
+/* ═══════════════════════════════ DOT NAV ═══════════════════════════ */
+function buildDotNav() {
+  const nav = document.getElementById('dotNav');
+  nav.innerHTML = '';
+  quizQuestions.forEach((_, i) => {
+    const dot = document.createElement('button');
+    dot.className = 'dot';
+    dot.title = `Q${i + 1}`;
+    dot.addEventListener('click', () => {
+      currentIndex = i;
+      renderQuestion();
+    });
+    nav.appendChild(dot);
+  });
+}
+
+function updateDots() {
+  const dots = document.querySelectorAll('.dot');
+  dots.forEach((dot, i) => {
+    dot.className = 'dot';
+    if (i === currentIndex) dot.classList.add('current');
+    if (confirmed[i]) {
+      const q = quizQuestions[i];
+      const sel = answers[i] || [];
+      const isCorrect = arraysEqual(sel.sort(), [...q.displayCorrect].sort());
+      dot.classList.add(isCorrect ? 'correct' : 'wrong');
+    } else if (answers[i] && answers[i].length > 0) {
+      dot.classList.add('answered');
+    }
+  });
+}
+
+function arraysEqual(a, b) {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+/* ═══════════════════════════════ RENDER QUESTION ═══════════════════ */
+function renderQuestion() {
+  const q = quizQuestions[currentIndex];
+  const isConfirmed = !!confirmed[currentIndex];
+  const isMSQ = q.type === 'msq';
+
+  // Header
+  document.getElementById('qNum').textContent = `Q${String(currentIndex + 1).padStart(2, '0')}`;
+  document.getElementById('qLabel').textContent = `Question ${currentIndex + 1}`;
+  document.getElementById('qFrac').textContent = `${currentIndex + 1} / ${quizQuestions.length}`;
+  document.getElementById('progressFill').style.width = `${((currentIndex + 1) / quizQuestions.length) * 100}%`;
+
+  const badge = document.getElementById('qTypeBadge');
+  if (isMSQ) { badge.textContent = 'MSQ — Multiple Correct'; badge.className = 'q-type-badge badge-msq'; }
+  else { badge.textContent = 'MCQ — Single Correct'; badge.className = 'q-type-badge badge-mcq'; }
+
+  document.getElementById('qText').textContent = q.text;
+
+  // MSQ hint
+  const hint = document.getElementById('msqHint');
+  if (isMSQ && !isConfirmed) hint.classList.remove('hidden');
+  else hint.classList.add('hidden');
+
+  // Options
+  const wrap = document.getElementById('optionsWrap');
+  wrap.innerHTML = '';
+  const letters = ['A','B','C','D','E','F'];
+  const sel = answers[currentIndex] || [];
+
+  q.displayOpts.forEach((opt, oi) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.dataset.idx = oi;
+
+    const letter = document.createElement('span');
+    letter.className = 'opt-letter';
+    letter.textContent = letters[oi];
+
+    const txt = document.createElement('span');
+    txt.style.flex = '1';
+    txt.textContent = opt;
+
+    const icon = document.createElement('span');
+    icon.className = 'opt-icon';
+
+    btn.appendChild(letter);
+    btn.appendChild(txt);
+    btn.appendChild(icon);
+
+    if (isConfirmed) {
+      btn.classList.add('locked');
+      const isCorrectOpt = q.displayCorrect.includes(oi);
+      const isSelected = sel.includes(oi);
+      if (isCorrectOpt) { btn.classList.add('correct'); icon.textContent = '✓'; }
+      else if (isSelected && !isCorrectOpt) { btn.classList.add('wrong'); icon.textContent = '✗'; }
+    } else {
+      if (sel.includes(oi)) btn.classList.add('selected');
+      btn.addEventListener('click', () => handleOptionClick(oi));
+    }
+
+    wrap.appendChild(btn);
+  });
+
+  // Reveal bar
+  const revealBar = document.getElementById('revealBar');
+  if (isConfirmed) {
+    const correctTexts = q.displayCorrect.map(ci => `${letters[ci]}. ${q.displayOpts[ci]}`).join(' | ');
+    document.getElementById('revealText').textContent = `Correct: ${correctTexts}`;
+    revealBar.classList.add('show');
+  } else {
+    revealBar.classList.remove('show');
+  }
+
+  // Buttons
+  document.getElementById('btnPrev').disabled = currentIndex === 0;
+  const btnNext = document.getElementById('btnNext');
+  const btnConfirm = document.getElementById('btnConfirm');
+
+  if (isMSQ && !isConfirmed) {
+    btnConfirm.classList.remove('hidden');
+    btnNext.classList.add('hidden');
+  } else {
+    btnConfirm.classList.add('hidden');
+    btnNext.classList.remove('hidden');
+  }
+
+  btnNext.textContent = currentIndex === quizQuestions.length - 1 ? 'Last Question' : 'Next →';
+
+  updateDots();
+
+  // Animate card
+  const card = document.getElementById('qCard');
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = 'slideIn 0.3s ease';
+}
+
+function handleOptionClick(oi) {
+  const q = quizQuestions[currentIndex];
+  const isMSQ = q.type === 'msq';
+
+  if (!answers[currentIndex]) answers[currentIndex] = [];
+  const sel = answers[currentIndex];
+
+  if (isMSQ) {
+    // Toggle
+    const idx = sel.indexOf(oi);
+    if (idx === -1) sel.push(oi);
+    else sel.splice(idx, 1);
+    renderQuestion();
+  } else {
+    // Single choice — immediately confirm
+    answers[currentIndex] = [oi];
+    confirmed[currentIndex] = true;
+
+    // Score
+    const isCorrect = q.displayCorrect.includes(oi);
+    if (isCorrect) {
+      liveScore++;
+      document.getElementById('liveScore').textContent = liveScore;
+    }
+    renderQuestion();
+  }
+}
+
+// Confirm MSQ
+document.getElementById('btnConfirm').addEventListener('click', () => {
+  if (confirmed[currentIndex]) return;
+  const sel = answers[currentIndex] || [];
+  if (sel.length === 0) {
+    // Allow skipping with no selection
+  }
+  confirmed[currentIndex] = true;
+  const q = quizQuestions[currentIndex];
+  const isCorrect = arraysEqual([...sel].sort(), [...q.displayCorrect].sort());
+  if (isCorrect) {
+    liveScore++;
+    document.getElementById('liveScore').textContent = liveScore;
+  }
+  renderQuestion();
+});
+
+// Next
+document.getElementById('btnNext').addEventListener('click', () => {
+  if (currentIndex < quizQuestions.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  }
+});
+
+// Prev
+document.getElementById('btnPrev').addEventListener('click', () => {
+  if (currentIndex > 0) {
+    currentIndex--;
+    renderQuestion();
+  }
+});
+
+// Submit
+document.getElementById('btnSubmit').addEventListener('click', () => {
+  const unconfirmed = quizQuestions.filter((_, i) => !confirmed[i]).length;
+  if (unconfirmed > 0) {
+    if (!confirm(`You have ${unconfirmed} unanswered question(s). Submit anyway?`)) return;
+  }
+  stopTimer();
+  showResults();
+});
+
+/* ═══════════════════════════════ RESULTS ═══════════════════════════ */
+function showResults() {
+  document.getElementById('quizScreen').classList.add('hidden');
+  document.getElementById('resultsScreen').classList.remove('hidden');
+
+  const total = quizQuestions.length;
+  let correct = 0, wrong = 0, skip = 0;
+  const wrongList = [];
+
+  quizQuestions.forEach((q, i) => {
+    const sel = answers[i] || [];
+    const isConf = !!confirmed[i];
+    if (!isConf || sel.length === 0) {
+      skip++;
+      wrongList.push({ q, i, sel: [], skipped: true });
+      return;
+    }
+    const isCorrect = arraysEqual([...sel].sort(), [...q.displayCorrect].sort());
+    if (isCorrect) correct++;
+    else { wrong++; wrongList.push({ q, i, sel, skipped: false }); }
+  });
+
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+  document.getElementById('rCorrect').textContent = correct;
+  document.getElementById('rWrong').textContent = wrong;
+  document.getElementById('rSkip').textContent = skip;
+  document.getElementById('rPct').textContent = pct + '%';
+  document.getElementById('rTime').textContent = getTimeTaken();
+
+  // Grade
+  let grade, color, msg;
+  if (pct >= 90) { grade = 'A+'; color = '#4fffb0'; msg = 'Outstanding performance! You have mastered this material.'; }
+  else if (pct >= 80) { grade = 'A'; color = '#7b61ff'; msg = 'Excellent work! Strong command of environmental science.'; }
+  else if (pct >= 70) { grade = 'B'; color = '#ffd166'; msg = 'Good job! A bit more revision will get you to the top.'; }
+  else if (pct >= 60) { grade = 'C'; color = '#ff9f43'; msg = 'Fair attempt. Review the topics where you struggled.'; }
+  else { grade = 'D'; color = '#ff4d6d'; msg = 'Keep practising! Revisit the concepts and try again.'; }
+
+  const gradeBadge = document.getElementById('gradeBadge');
+  gradeBadge.textContent = grade;
+  gradeBadge.style.color = color;
+  document.getElementById('resultsTitle').textContent = `You scored ${correct}/${total}`;
+  document.getElementById('gradeMsg').textContent = msg;
+
+  // Review
+  const reviewList = document.getElementById('reviewList');
+  reviewList.innerHTML = '';
+
+  const titleEl = document.getElementById('reviewTitle');
+  if (wrongList.length === 0) {
+    document.getElementById('allCorrectMsg').classList.remove('hidden');
+    titleEl.style.display = 'none';
+  } else {
+    document.getElementById('allCorrectMsg').classList.add('hidden');
+    titleEl.style.display = 'flex';
+    titleEl.textContent = `Wrong / Skipped Answers (${wrongList.length})`;
+
+    const letters = ['A','B','C','D','E','F'];
+    wrongList.forEach(({ q, i, sel, skipped }) => {
+      const card = document.createElement('div');
+      card.className = 'review-card';
+
+      const meta = document.createElement('div');
+      meta.className = 'review-meta';
+      const typeName = q.type === 'msq' ? 'MSQ' : 'MCQ';
+      meta.innerHTML = `<span>Q${i + 1}</span><span>${typeName}</span>${skipped ? '<span style="color:var(--text2)">SKIPPED</span>' : ''}`;
+
+      const qText = document.createElement('div');
+      qText.className = 'review-q';
+      qText.textContent = q.text;
+
+      const ansWrap = document.createElement('div');
+      ansWrap.className = 'review-answers';
+
+      // Your answer
+      if (!skipped && sel.length > 0) {
+        const ya = document.createElement('div');
+        ya.className = 'review-ans your-ans';
+        ya.innerHTML = `<span class="ans-label">Your answer</span><span>${sel.map(si => `${letters[si]}. ${q.displayOpts[si]}`).join(' | ')}</span>`;
+        ansWrap.appendChild(ya);
+      }
+
+      // Correct answer
+      const ca = document.createElement('div');
+      ca.className = 'review-ans correct-ans';
+      ca.innerHTML = `<span class="ans-label">Correct</span><span>${q.displayCorrect.map(ci => `${letters[ci]}. ${q.displayOpts[ci]}`).join(' | ')}</span>`;
+      ansWrap.appendChild(ca);
+
+      card.appendChild(meta);
+      card.appendChild(qText);
+      card.appendChild(ansWrap);
+      reviewList.appendChild(card);
+    });
+  }
+
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Restart
+document.getElementById('btnRestart').addEventListener('click', () => {
+  document.getElementById('resultsScreen').classList.add('hidden');
+  document.getElementById('setupScreen').classList.remove('hidden');
+  updateSetupStats();
+});
+</script>
+</body>
+</html>
